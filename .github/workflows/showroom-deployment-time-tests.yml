@@ -1,0 +1,29 @@
+name: Showroom deployment time tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app-version.js'
+      - 'tests/app-version.test.cjs'
+      - 'sw.js'
+      - '.github/workflows/showroom-deployment-time-tests.yml'
+  pull_request:
+    paths:
+      - 'app-version.js'
+      - 'tests/app-version.test.cjs'
+      - 'sw.js'
+      - '.github/workflows/showroom-deployment-time-tests.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node --check app-version.js
+      - run: node --test tests/app-version.test.cjs
