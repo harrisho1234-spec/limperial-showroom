@@ -49,5 +49,20 @@ test('existing scanner is preserved and new labels are decoded before lookup',()
  assert.match(scanner,/decoded\|\|ownCodeMatches\(val\)\[0\]/);
  assert.match(scanner,/window\.ShowroomQrLabels\?\.attach\(overlay\)/);
  assert.match(scanner,/window\.ZXing\?\.BrowserMultiFormatReader/);
- assert.match(html,/showroom-qr-labels\.js\?v=20261201-qr-label-manager1/);
+ assert.match(html,/showroom-qr-labels\.js\?v=20261201-qr-lookup-fix2/);
+});
+
+test('exact reported Arredoluce printed QR decodes before product code lookup',()=>{
+ const {ctx}=app();
+ const raw='LIMPQR1:WAL-AL-709%2FA2|Arredoluce|WALL%20LAMP%202%20LIGHTS%20GOLD%20I.C.';
+ const product={id:'WAL-AL-709__ROW_7',code:'WAL-AL-709/A2',brand:'Arredoluce',itemName:'WALL LAMP 2 LIGHTS GOLD I.C.'};
+ const parsed=ctx.ShowroomQrLabels.decode(raw);
+ assert.equal(parsed.code,'WAL-AL-709/A2');
+ assert.equal(parsed.brand,'Arredoluce');
+ assert.equal(parsed.name,'WALL LAMP 2 LIGHTS GOLD I.C.');
+ assert.equal(ctx.ShowroomQrLabels.resolve(raw,[product]),product);
+ assert.match(scanner,/const token=window\.ShowroomQrLabels\?\.decode\(raw\)/);
+ assert.match(scanner,/const val=token\?token\.code:raw/);
+ assert.match(scanner,/ownCodeMatches\(raw\)\[0\]/);
+ assert.doesNotMatch(scanner,/field\.value=raw/);
 });
