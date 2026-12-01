@@ -115,7 +115,7 @@ async function open(){
  for(const id of ['qr-manager-search','qr-manager-brand','qr-manager-stock'])overlay.querySelector('#'+id).addEventListener('input',()=>{page=0;render()});
  overlay.querySelector('#qr-manager-list').onclick=event=>{
   const btn=event.target.closest('button[data-single]');
-  if(btn){event.preventDefault();printKeys([btn.dataset.single]);}
+  if(btn){event.preventDefault();startPrint([btn.dataset.single]);}
  };
  overlay.querySelector('#qr-manager-list').onchange=event=>{
   if(!event.target.matches('input[data-key]'))return;
@@ -126,19 +126,39 @@ async function open(){
  overlay.querySelector('#qr-manager-none').onclick=()=>{selected.clear();render()};
  overlay.querySelector('#qr-manager-prev').onclick=()=>{page--;render()};
  overlay.querySelector('#qr-manager-next').onclick=()=>{page++;render()};
- overlay.querySelector('#qr-manager-print').onclick=()=>printKeys([...selected]);
- render();
+ overlay.querySelector('#qr-manager-print').onclick=()=>startPrint([...selected]);
+ overlay.querySelector('#qr-paper-size').addEventListener('change',updatePrintLabel);
+ render();updatePrintLabel();
 }
-async function printKeys(keys){
- if(!(await printAllowed()))return notify('Only Admin and Super Admin may print.',true);
+function updatePrintLabel(){
+ const btn=root?.querySelector('#qr-manager-print');
+ if(btn)btn.textContent=root?.querySelector('#qr-paper-size')?.value==='a4'
+   ?'Print Selected on A4':'Print Selected on 6 × 7 Sticker Sheet';
+}
+function startPrint(keys){
+ if(!keys.length)return notify('Choose at least one product.',true);
+ // Open synchronously from the click gesture to avoid popup blockers after
+ // permission checks and QR-image generation have awaited.
+ const printWindow=window.open('','_blank');
+ if(!printWindow)return notify('Print window blocked. Allow pop-ups for the Showroom site.',true);
+ printWindow.document.open();
+ printWindow.document.write('<!doctype html><title>Preparing QR Labels</title><p style="font-family:Arial;padding:24px">Preparing QR labels…</p>');
+ printWindow.document.close();
+ printKeys(keys,printWindow).catch(err=>{
+  try{printWindow.document.body.textContent='Cannot print labels: '+(err?.message||err)}catch(_){}
+  notify('Could not prepare QR labels. '+(err?.message||''),true);
+ });
+}
+async function printKeys(keys,printWindow){
+ if(!(await printAllowed())){printWindow.close();return notify('Only Admin and Super Admin may print.',true);}
  const all=productsWithCodes();
  const byKey=new Map(all.map(item=>[item.key,item.p]));
  const items=keys.map(k=>byKey.get(String(k))).filter(Boolean);
- if(!items.length)return notify('Choose at least one product.',true);
- if(items.length>150)return notify('Print a maximum of 150 labels per batch.',true);
+ if(!items.length){printWindow.close();return notify('Choose at least one product.',true);}
+ if(items.length>150){printWindow.close();return notify('Print a maximum of 150 labels per batch.',true);}
  const unique=new Set(items.map(p=>payload(p)));
- if(unique.size!==items.length)return notify('Some items have identical code, brand, and name. Print unique labels only; correct duplicate product identities first.',true);
- try{await loadQrLibrary()}catch(e){return notify(e.message,true)}
+ if(unique.size!==items.length){printWindow.close();return notify('Some items have identical code, brand, and name. Print unique labels only; correct duplicate product identities first.',true);}
+ try{await loadQrLibrary()}catch(e){printWindow.close();return notify(e.message,true)}
  const opts={code:root?.querySelector('#qr-show-code')?.checked??true,
   brand:root?.querySelector('#qr-show-brand')?.checked??true,
   name:root?.querySelector('#qr-show-name')?.checked??true};
@@ -151,7 +171,7 @@ async function printKeys(keys){
   const canvas=holder.querySelector('canvas'),img=holder.querySelector('img');
   const png=canvas?.toDataURL('image/png')||img?.src;
   holder.remove();
-  if(!png)return notify('QR image generation failed.',true);
+  if(!png){printWindow.close();return notify('QR image generation failed.',true);}
   generated.push({png,p});
  }
  // Sticker stock: physical paper 156 × 205.99 mm, 6 across × 7 down.
@@ -171,11 +191,20 @@ async function printKeys(keys){
   : '@page{size:A4;margin:10mm}html,body{margin:0;padding:0}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}.label{border:1px solid #ddd;padding:4mm 2mm;text-align:center;break-inside:avoid;min-height:62mm}.label img{width:37mm;height:37mm;object-fit:contain}.brand{font-size:8pt}.code{font-size:10pt;font-weight:700;overflow-wrap:anywhere}.name{font-size:8pt;overflow-wrap:anywhere}.logo{font-size:8pt;letter-spacing:1px;font-weight:bold;margin-bottom:2mm}';
  const pageHtml='<!doctype html><html><head><meta charset="utf-8"><title>L’Imperial Product QR Labels</title>'+
   '<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111}'+style+'</style></head><body>'+
-  pages.join('')+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>';
- const printFrame=document.createElement('iframe');printFrame.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px';
- document.body.appendChild(printFrame);
- printFrame.contentDocument.open();printFrame.contentDocument.write(pageHtml);printFrame.contentDocument.close();
- setTimeout(()=>printFrame.remove(),120000);
+  pages.join('')+'</body></html>';
+ // A normal print window is much more reliable than an off-screen iframe
+ // (especially with Chrome's Print / Save as PDF and mobile PWA browsers).
+ if(printWindow.closed)return;
+ printWindow.document.open();
+ printWindow.document.write(pageHtml);
+ printWindow.document.close();
+ // Print after images have loaded, without embedding inline scripts in print HTML.
+ const images=Array.from(printWindow.document.images);
+ await Promise.all(images.map(image=>image.complete?Promise.resolve():new Promise(resolve=>{
+  image.addEventListener('load',resolve,{once:true});
+  image.addEventListener('error',resolve,{once:true});
+ })));
+ if(!printWindow.closed){printWindow.focus();printWindow.print()}
 }
 async function attach(scanner){
  if(!scanner||scanner.querySelector('#showroom-qr-manage'))return;
