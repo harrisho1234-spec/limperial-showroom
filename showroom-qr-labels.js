@@ -125,7 +125,8 @@ async function open(){
 async function printKeys(keys){
  if(!(await printAllowed()))return notify('Only Admin and Super Admin may print.',true);
  const all=productsWithCodes();
- const items=keys.map(k=>all[Number(k)]?.p).filter(Boolean);
+ const byKey=new Map(all.map(item=>[item.key,item.p]));
+ const items=keys.map(k=>byKey.get(String(k))).filter(Boolean);
  if(!items.length)return notify('Choose at least one product.',true);
  if(items.length>150)return notify('Print a maximum of 150 labels per batch.',true);
  const unique=new Set(items.map(p=>payload(p)));
