@@ -1,0 +1,30 @@
+name: QR label manager compatibility tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'showroom-qr-labels.js'
+      - 'showroom-scanner.js'
+      - 'showroom-employee-auth.js'
+      - 'index.html'
+      - 'tests/qr-label-manager.test.cjs'
+      - '.github/workflows/qr-label-manager-tests.yml'
+  pull_request:
+    paths:
+      - 'showroom-qr-labels.js'
+      - 'showroom-scanner.js'
+      - 'showroom-employee-auth.js'
+      - 'index.html'
+      - 'tests/qr-label-manager.test.cjs'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check showroom-qr-labels.js
+      - run: node --check showroom-scanner.js
+      - run: node --check showroom-employee-auth.js
+      - run: node --test tests/qr-label-manager.test.cjs
