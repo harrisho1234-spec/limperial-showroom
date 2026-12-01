@@ -15,20 +15,25 @@ function payload(p){
  if(!code(p))return '';
  return TOKEN+[code(p),brand(p),name(p)].map(encodeURIComponent).join('|');
 }
-function resolve(value,items=catalog()){
+function decode(value){
  const raw=String(value||'').trim();
  if(!raw.startsWith(TOKEN))return null;
  try{
   const parts=raw.slice(TOKEN.length).split('|');
   if(parts.length!==3)return null;
-  const [c,b,n]=parts.map(decodeURIComponent);
-  if(!c)return null;
-  const byCode=items.filter(p=>norm(code(p))===norm(c));
-  const exact=byCode.filter(p=>norm(brand(p))===norm(b)&&norm(name(p))===norm(n));
-  if(exact.length===1)return exact[0];
-  if(byCode.length===1)return byCode[0];
-  return null; // Ambiguous product code: never select the wrong SKU.
+  const [productCode,productBrand,productName]=parts.map(decodeURIComponent);
+  if(!productCode)return null;
+  return {code:productCode,brand:productBrand,name:productName};
  }catch(_){return null}
+}
+function resolve(value,items=catalog()){
+ const decoded=decode(value);
+ if(!decoded)return null;
+ const byCode=items.filter(p=>norm(code(p))===norm(decoded.code));
+ const exact=byCode.filter(p=>norm(brand(p))===norm(decoded.brand)&&norm(name(p))===norm(decoded.name));
+ if(exact.length===1)return exact[0];
+ if(byCode.length===1)return byCode[0];
+ return null; // Do not guess when duplicate product codes are indistinguishable.
 }
 const allowed=()=>window.LImperialShowroomAuth?.allowed===true;
 async function printAllowed(){
@@ -168,5 +173,5 @@ async function attach(scanner){
  button.addEventListener('click',open);
  scanner.querySelector('#showroom-scanner-manual')?.insertAdjacentElement('afterend',button);
 }
-window.ShowroomQrLabels=Object.freeze({payload,resolve,attach,open});
+window.ShowroomQrLabels=Object.freeze({payload,decode,resolve,attach,open});
 })();
