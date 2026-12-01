@@ -68,9 +68,9 @@ test('exact reported Arredoluce printed QR decodes before product code lookup',(
 });
 
 test('custom sticker paper preset prints exactly 6 columns and 7 rows on 156 by 205.99 mm paper',()=>{
- assert.match(script,/<option value="sticker">Sticker 15\.6 × 20\.599 cm \(6 × 7\)<\/option>/);
+ assert.match(script,/<option value="sticker">Custom paper 15\.6 × 20\.599 cm \(6 × 7\)<\/option>/);
  assert.match(script,/const perPage=sticker\?42:12/);
- assert.match(script,/@page\{size:156mm 205\.99mm;margin:0\}/);
+ assert.match(script,/156mm 205\.99mm/);
  assert.match(script,/grid-template-columns:repeat\(6,26mm\)/);
  assert.match(script,/grid-template-rows:repeat\(7,29\.427142857mm\)/);
  assert.match(script,/max-height:7mm/);
@@ -78,7 +78,7 @@ test('custom sticker paper preset prints exactly 6 columns and 7 rows on 156 by 
  assert.match(script,/width:16\.5mm;height:16\.5mm/);
  assert.match(script,/id="qr-show-brand"/);
  assert.doesNotMatch(script,/id="qr-show-brand" checked/);
- assert.match(script,/<option value="a4">A4 \(3 columns\)<\/option>/);
+ assert.match(script,/<option value="a4">Regular A4 \(3 columns\)<\/option>/);
 });
 
 test('bulk printing opens a real print window synchronously and uses selected paper name',()=>{
@@ -88,6 +88,17 @@ test('bulk printing opens a real print window synchronously and uses selected pa
  assert.match(script,/printWindow\.document\.write\(pageHtml\)/);
  assert.match(script,/printWindow\.print\(\)/);
  assert.doesNotMatch(script,/contentDocument\.write\(pageHtml\)/);
- assert.match(script,/Print Selected on 6 × 7 Sticker Sheet/);
+ assert.match(script,/Print Selected on A4 \(6 × 7 Stickers\)/);
  assert.match(script,/addEventListener\('change',updatePrintLabel\)/);
+});
+
+test('A4 sticker-mode positions actual 156x205.99 mm 6x7 grid without scaling',()=>{
+ assert.match(script,/<option value="a4-sticker">A4 paper setting · 6 × 7 sticker grid<\/option>/);
+ assert.match(script,/mode==='a4-sticker'\?'A4':'156mm 205\.99mm'/);
+ assert.match(script,/grid-template-columns:repeat\(6,26mm\)/);
+ assert.match(script,/grid-template-rows:repeat\(7,29\.427142857mm\)/);
+ assert.match(script,/id="qr-sticker-x"/);
+ assert.match(script,/id="qr-sticker-y"/);
+ assert.match(script,/const offsetX=offset\('qr-sticker-x',54\),offsetY=offset\('qr-sticker-y',91\)/);
+ assert.match(script,/do not feed the smaller sheet while the printer expects A4/);
 });
