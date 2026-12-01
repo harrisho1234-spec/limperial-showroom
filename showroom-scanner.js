@@ -63,10 +63,17 @@
   loading=(async()=>{try{const response=await fetch(scannerSheet);if(!response.ok)throw Error('Google Sheet returned '+response.status);const records=parseCSV(await response.text());if(!records.length)throw Error('Scanner-V4 sheet contains no readable products');external=records;loaded=true;loadError='';return external;}catch(e){loadError=e.message;return [];}finally{loading=null;}})();return loading;
  }
  function ownCodeMatches(query){
-  const resolved=window.ShowroomQrLabels?.resolve(query);
+  const decoded=window.ShowroomQrLabels?.decode(query);
+  const resolved=decoded?window.ShowroomQrLabels?.resolve(query):null;
   if(resolved)return [resolved];
-  const normalized=normalize(query);if(!normalized)return [];
-  try{return (typeof products!=='undefined'&&Array.isArray(products)?products:[]).filter(p=>normalize(p.code||p.Code||p.productCode||p.sku)===normalized);}catch(_){return [];}
+  const normalized=normalize(decoded?.code||query);if(!normalized)return [];
+  try{
+   const matches=(typeof products!=='undefined'&&Array.isArray(products)?products:[])
+     .filter(p=>normalize(p.code||p.Code||p.productCode||p.sku)===normalized);
+   // A versioned QR may include brand/name to separate duplicate product codes.
+   // Never silently pick a different product when the versioned identity is ambiguous.
+   return decoded&&matches.length>1?[]:matches;
+  }catch(_){return [];}
  }
  function renderLookup(query){
   const panel=find('showroom-scanner-results');if(!panel)return;
@@ -182,10 +189,13 @@
  function close(){stop();find('showroom-scanner-modal')?.remove();releaseLayout?.();releaseLayout=null;}
  function apply(code){
   const raw=String(code||'').trim();if(!raw)return;
-  const decoded=window.ShowroomQrLabels?.resolve(raw);
-  const val=decoded?String(decoded.code):raw;
-  const now=Date.now();if(normalize(lastRead)===normalize(val)&&now-lastReadAt<1400)return;lastRead=val;lastReadAt=now;
-  const match=decoded||ownCodeMatches(val)[0];
+  // Decode the new QR payload FIRST; never search its full encoded string.
+  // Keep ordinary legacy product-code QR and barcodes untouched.
+  const token=window.ShowroomQrLabels?.decode(raw);
+  const decoded=token?window.ShowroomQrLabels?.resolve(raw):null;
+  const val=token?token.code:raw;
+  const now=Date.now();if(normalize(lastRead)===normalize(raw)&&now-lastReadAt<1400)return;lastRead=raw;lastReadAt=now;
+  const match=decoded||ownCodeMatches(raw)[0];
   if(multiMode){
    if(match){
     const key=String(match.id);
@@ -194,7 +204,7 @@
     scanned.set(key,{code:match.code,name:match.itemName||match.name||val,product:match,quantity:1});
     newestScanId=key;
     updateMultiList();status('Product added. Use + / − to adjust quantity.');
-   }else{status('Code '+val+' is not in Showroom catalog. Cannot add to quotation.');}
+   }else{status('Product '+val+' not found or ambiguous in this device’s Showroom catalog. Refresh catalog; no wrong item added.');}
    return;
   }
   const field=find('search-input');if(!field)return;
@@ -206,7 +216,9 @@
    return;
   }
   stop();const video=find('showroom-scanner-video');if(video)video.style.display='none';
-  lookup(val);document.activeElement?.blur?.();
+  lookup(val);
+  if(token)status('Decoded QR: '+val+'. If not found, refresh the Showroom product catalog on this device.');
+  document.activeElement?.blur?.();
  }
  let searchTimer=null;
  function installUnifiedSearch(search){
