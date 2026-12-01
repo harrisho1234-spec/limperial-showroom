@@ -101,14 +101,14 @@ async function open(){
   '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">'+
    '<button id="qr-manager-all" style="border:1px solid #ba994d;border-radius:8px;padding:8px;font-size:12px">Select visible</button>'+
    '<button id="qr-manager-none" style="border:1px solid #ba994d;border-radius:8px;padding:8px;font-size:12px">Clear selected</button>'+
-   '<label style="font-size:12px">Paper <select id="qr-paper-size" style="border:1px solid #ba994d;border-radius:6px;padding:5px"><option value="sticker">Sticker 15.6 × 20.599 cm (7 × 6)</option><option value="a4">A4 (3 columns)</option></select></label>'+
-   '<label style="font-size:12px"><input type="checkbox" id="qr-show-brand" checked> Brand</label>'+
-   '<label style="font-size:12px"><input type="checkbox" id="qr-show-name" checked> Name</label>'+
+   '<label style="font-size:12px">Paper <select id="qr-paper-size" style="border:1px solid #ba994d;border-radius:6px;padding:5px"><option value="sticker">Sticker 15.6 × 20.599 cm (6 × 7)</option><option value="a4">A4 (3 columns)</option></select></label>'+
+   '<label style="font-size:12px"><input type="checkbox" id="qr-show-brand"> Brand</label>'+
+   '<label style="font-size:12px"><input type="checkbox" id="qr-show-name"> Name</label>'+
    '<label style="font-size:12px"><input type="checkbox" id="qr-show-code" checked> Code</label></div>'+
   '<div id="qr-manager-list" style="max-height:47vh;overflow:auto;border:1px solid #dfd3bd;border-radius:9px"></div>'+
   '<div style="display:flex;align-items:center;gap:10px;margin:10px 0"><button id="qr-manager-prev">Previous</button><span id="qr-manager-page"></span><button id="qr-manager-next">Next</button></div>'+
   '<button id="qr-manager-print" style="background:#b79655;color:#181714;border-radius:9px;padding:12px 16px;font-weight:700;width:100%">Print Selected on A4</button>'+
-  '<p style="font-size:11px;color:#665a4a;margin-top:10px">Sticker printing: choose custom paper 15.6 × 20.599 cm, margins None, scale 100%, and turn off headers/footers in the browser print dialog. Each sheet has 42 labels in 7 columns × 6 rows. Existing QR codes remain compatible.</p>'+
+  '<p style="font-size:11px;color:#665a4a;margin-top:10px">Sticker printing: choose custom paper 15.6 × 20.599 cm, margins None, scale 100%, and turn off headers/footers in the browser print dialog. Each sheet has 42 labels in 6 columns × 7 rows. Existing QR codes remain compatible.</p>'+
   '<p style="font-size:11px;color:#665a4a;margin-top:6px">New labels use code + brand/name to disambiguate. For permanent codes across product-code changes, a permanent ID stored in the product source is required.</p></section>';
  document.body.appendChild(overlay);root=overlay;selected.clear();page=0;
  overlay.querySelector('#qr-manager-close').onclick=close;
@@ -154,7 +154,7 @@ async function printKeys(keys){
   if(!png)return notify('QR image generation failed.',true);
   generated.push({png,p});
  }
- // Sticker stock: physical paper 156 × 205.99 mm, 7 across × 6 down.
+ // Sticker stock: physical paper 156 × 205.99 mm, 6 across × 7 down.
  // No CSS page margins or gaps; browser print must use custom paper at 100% scale.
  const perPage=sticker?42:12;
  const pageCount=Math.ceil(generated.length/perPage);
@@ -167,7 +167,7 @@ async function printKeys(keys){
    (opts.name?'<div class="name">'+esc(name(p))+'</div>':'')+'</article>').join('')+'</section>';
  });
  const style=sticker
-  ? '@page{size:156mm 205.99mm;margin:0}html,body{margin:0;padding:0;width:156mm}.sheet{width:156mm;height:205.99mm;display:grid;grid-template-columns:repeat(7,22.285714mm);grid-template-rows:repeat(6,34.331666mm);gap:0;break-after:page;page-break-after:always;overflow:hidden}.sheet:last-child{break-after:auto;page-break-after:auto}.label{box-sizing:border-box;width:22.285714mm;height:34.331666mm;overflow:hidden;text-align:center;padding:1.2mm 1mm 0;break-inside:avoid;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}.label img{width:19.5mm;height:19.5mm;object-fit:contain;flex-shrink:0;image-rendering:pixelated}.logo{font-size:5pt;line-height:1;margin-bottom:.4mm;font-weight:bold;letter-spacing:.15pt}.code{font-size:6pt;font-weight:bold;line-height:1.05;overflow-wrap:anywhere;max-height:6mm;overflow:hidden}.brand,.name{font-size:4.6pt;line-height:1.05;overflow:hidden;max-height:4mm;overflow-wrap:anywhere}'
+  ? '@page{size:156mm 205.99mm;margin:0}html,body{margin:0;padding:0;width:156mm}.sheet{width:156mm;height:205.99mm;display:grid;grid-template-columns:repeat(6,26mm);grid-template-rows:repeat(7,29.427142857mm);gap:0;break-after:page;page-break-after:always;overflow:hidden}.sheet:last-child{break-after:auto;page-break-after:auto}.label{box-sizing:border-box;width:26mm;height:29.427142857mm;overflow:hidden;text-align:center;padding:1.9mm 1.8mm 0;break-inside:avoid;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}.label img{width:16.5mm;height:16.5mm;object-fit:contain;flex-shrink:0;image-rendering:pixelated} .logo{display:none} .code{font-size:5.7pt;font-weight:bold;line-height:1.12;overflow-wrap:anywhere;max-height:7mm;overflow:hidden;margin-top:1mm}.brand,.name{font-size:4.6pt;line-height:1.05;overflow:hidden;max-height:4mm;overflow-wrap:anywhere}'
   : '@page{size:A4;margin:10mm}html,body{margin:0;padding:0}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}.label{border:1px solid #ddd;padding:4mm 2mm;text-align:center;break-inside:avoid;min-height:62mm}.label img{width:37mm;height:37mm;object-fit:contain}.brand{font-size:8pt}.code{font-size:10pt;font-weight:700;overflow-wrap:anywhere}.name{font-size:8pt;overflow-wrap:anywhere}.logo{font-size:8pt;letter-spacing:1px;font-weight:bold;margin-bottom:2mm}';
  const pageHtml='<!doctype html><html><head><meta charset="utf-8"><title>L’Imperial Product QR Labels</title>'+
   '<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111}'+style+'</style></head><body>'+
