@@ -183,3 +183,23 @@ body.theme-dark {
 @media print {
   #pagination-container,#main-app > header {box-shadow:none !important;}
 }
+
+/* Version metadata must remain readable against the translucent brown/gold header. */
+#main-app > header #showroom-version-indicator {
+  color: #fff4df !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+#main-app > header #showroom-last-updated {
+  color: #fff4df !important;
+  opacity: 1 !important;
+  font-weight: 600 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .65);
+}
+#main-app > header #showroom-version-indicator [aria-hidden="true"] {
+  color: #e9cc9a !important;
+  opacity: 1 !important;
+}
+@media (max-width: 480px) {
+  #main-app > header #showroom-version-indicator {font-size: 10.5px !important;}
+}
