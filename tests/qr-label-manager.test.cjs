@@ -49,7 +49,7 @@ test('existing scanner is preserved and new labels are decoded before lookup',()
  assert.match(scanner,/decoded\|\|ownCodeMatches\(raw\)\[0\]/);
  assert.match(scanner,/window\.ShowroomQrLabels\?\.attach\(overlay\)/);
  assert.match(scanner,/window\.ZXing\?\.BrowserMultiFormatReader/);
- assert.match(html,/showroom-qr-labels\.js\?v=20261201-bulk-print-fix3/);
+ assert.match(html,/showroom-qr-labels\.js\?v=20261201-a4-sticker-1/);
 });
 
 test('exact reported Arredoluce printed QR decodes before product code lookup',()=>{
