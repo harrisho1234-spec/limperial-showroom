@@ -1,0 +1,171 @@
+/* L'Imperial Showroom QR label manager. Additive: legacy scanner formats are unchanged.
+ * Product row IDs from CSV are position-derived; never print those unstable IDs.
+ * Versioned labels use product code + optional brand/name disambiguators.
+ */
+(function(){
+'use strict';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=v=>String(v??'').trim().toLowerCase().replace(/\s+/g,' ');
+const catalog=()=>{try{return Array.isArray(products)?products:[]}catch(_){return []}};
+const code=p=>String(p?.code||p?.Code||p?.productCode||p?.sku||'').trim();
+const brand=p=>String(p?.brand||'').trim();
+const name=p=>String(p?.itemName||p?.name||'').trim();
+const TOKEN='LIMPQR1:';
+function payload(p){
+ if(!code(p))return '';
+ return TOKEN+[code(p),brand(p),name(p)].map(encodeURIComponent).join('|');
+}
+function resolve(value,items=catalog()){
+ const raw=String(value||'').trim();
+ if(!raw.startsWith(TOKEN))return null;
+ try{
+  const parts=raw.slice(TOKEN.length).split('|');
+  if(parts.length!==3)return null;
+  const [c,b,n]=parts.map(decodeURIComponent);
+  if(!c)return null;
+  const byCode=items.filter(p=>norm(code(p))===norm(c));
+  const exact=byCode.filter(p=>norm(brand(p))===norm(b)&&norm(name(p))===norm(n));
+  if(exact.length===1)return exact[0];
+  if(byCode.length===1)return byCode[0];
+  return null; // Ambiguous product code: never select the wrong SKU.
+ }catch(_){return null}
+}
+const allowed=()=>window.LImperialShowroomAuth?.allowed===true;
+async function printAllowed(){
+ if(!allowed())return false;
+ try{return ['admin','super_admin'].includes(await window.LImperialShowroomAuth.getCurrentRole())}
+ catch(_){return false}
+}
+let selected=new Set(),filtered=[],page=0,visible=[],libPromise=null,root=null;
+function notify(message,error){if(typeof window.showNotification==='function')window.showNotification(message,error?'error':'info');else alert(message)}
+async function loadQrLibrary(){
+ if(window.QRCode)return;
+ if(libPromise)return libPromise;
+ libPromise=new Promise((yes,no)=>{
+  const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  s.onload=()=>window.QRCode?yes():no(new Error('QR generation library unavailable'));
+  s.onerror=()=>no(new Error('QR generation library unavailable. Check internet connection.'));
+  document.head.appendChild(s);
+ });
+ return libPromise;
+}
+function productsWithCodes(){
+ return catalog().filter(p=>code(p)).map((p,index)=>({p,index,key:String(index)}));
+}
+function modal(){return document.getElementById('showroom-qr-manager')}
+function close(){modal()?.remove();root=null;selected.clear()}
+function render(){
+ if(!root)return;
+ const search=norm(root.querySelector('#qr-manager-search')?.value);
+ const stock=root.querySelector('#qr-manager-stock')?.value||'all';
+ const brandChoice=root.querySelector('#qr-manager-brand')?.value||'all';
+ const all=productsWithCodes();
+ filtered=all.filter(({p})=>(!search||[code(p),name(p),brand(p),p.class].some(x=>norm(x).includes(search)))&&
+  (brandChoice==='all'||brand(p)===brandChoice)&&
+  (stock==='all'||(stock==='available'?(Number(p.qty??p.quantity??0)>0):(Number(p.qty??p.quantity??0)<=0))));
+ const count=root.querySelector('#qr-manager-count');
+ if(count)count.textContent=filtered.length+' matching products · '+selected.size+' selected';
+ const maxPage=Math.max(0,Math.ceil(filtered.length/40)-1);page=Math.min(page,maxPage);
+ visible=filtered.slice(page*40,page*40+40);
+ root.querySelector('#qr-manager-list').innerHTML=visible.map(({p,key})=>
+  '<label class="qr-label-row" style="display:flex;align-items:center;gap:10px;padding:8px;border-bottom:1px solid #ddd0b8;font-size:12px">'+
+   '<input type="checkbox" data-key="'+key+'" '+(selected.has(key)?'checked':'')+'>'+
+   '<span style="min-width:0;flex:1"><b>'+esc(code(p))+'</b><small style="display:block;opacity:.75">'+esc(brand(p))+' · '+esc(name(p))+'</small></span>'+
+   '<button type="button" data-single="'+key+'" style="border:1px solid #ba994d;border-radius:8px;padding:7px 10px;font-weight:700">Print</button></label>').join('')||
+   '<p style="padding:15px;font-size:12px">No matching products.</p>';
+ root.querySelector('#qr-manager-page').textContent=(page+1)+' / '+(maxPage+1);
+ root.querySelector('#qr-manager-prev').disabled=page===0;
+ root.querySelector('#qr-manager-next').disabled=page>=maxPage;
+}
+async function open(){
+ if(!(await printAllowed()))return notify('Only Admin and Super Admin may print QR labels.',true);
+ document.getElementById('showroom-qr-manager')?.remove();
+ window.ShowroomScannerStop?.(); // Do not leave camera running behind label manager.
+ const overlay=document.createElement('div');
+ overlay.id='showroom-qr-manager';
+ overlay.style.cssText='position:fixed;inset:0;z-index:100010;overflow:auto;background:rgba(0,0,0,.83);padding:12px;color:#28241e';
+ const brands=[...new Set(productsWithCodes().map(x=>brand(x.p)).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ overlay.innerHTML='<section style="max-width:760px;margin:12px auto;background:#fffaf1;border:1px solid #cbb58a;border-radius:16px;padding:18px">'+
+  '<div style="display:flex;justify-content:space-between;gap:10px"><div><h2 style="font-size:19px;font-weight:700">QR Label Manager</h2><p style="font-size:12px;color:#665a4a">All current and new catalog products are printable on demand. Prices are never encoded.</p></div><button type="button" id="qr-manager-close" style="font-size:22px">✕</button></div>'+
+  '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">'+
+   '<input id="qr-manager-search" type="search" placeholder="Search code or product" style="flex:2;min-width:160px;border:1px solid #d8c7aa;border-radius:9px;padding:9px">'+
+   '<select id="qr-manager-brand" style="flex:1;min-width:110px;border:1px solid #d8c7aa;border-radius:9px;padding:9px"><option value="all">All brands</option>'+brands.map(b=>'<option value="'+esc(b)+'">'+esc(b)+'</option>').join('')+'</select>'+
+   '<select id="qr-manager-stock" style="border:1px solid #d8c7aa;border-radius:9px;padding:9px"><option value="all">All stock</option><option value="available">In stock</option><option value="zero">Zero stock</option></select></div>'+
+  '<p id="qr-manager-count" style="font-size:12px"></p>'+
+  '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">'+
+   '<button id="qr-manager-all" style="border:1px solid #ba994d;border-radius:8px;padding:8px;font-size:12px">Select visible</button>'+
+   '<button id="qr-manager-none" style="border:1px solid #ba994d;border-radius:8px;padding:8px;font-size:12px">Clear selected</button>'+
+   '<label style="font-size:12px"><input type="checkbox" id="qr-show-brand" checked> Brand</label>'+
+   '<label style="font-size:12px"><input type="checkbox" id="qr-show-name" checked> Name</label>'+
+   '<label style="font-size:12px"><input type="checkbox" id="qr-show-code" checked> Code</label></div>'+
+  '<div id="qr-manager-list" style="max-height:47vh;overflow:auto;border:1px solid #dfd3bd;border-radius:9px"></div>'+
+  '<div style="display:flex;align-items:center;gap:10px;margin:10px 0"><button id="qr-manager-prev">Previous</button><span id="qr-manager-page"></span><button id="qr-manager-next">Next</button></div>'+
+  '<button id="qr-manager-print" style="background:#b79655;color:#181714;border-radius:9px;padding:12px 16px;font-weight:700;width:100%">Print Selected on A4</button>'+
+  '<p style="font-size:11px;color:#665a4a;margin-top:10px">Existing QR and barcodes are unchanged. New labels use code + brand/name to disambiguate. For permanent codes across product-code changes, a permanent ID stored in the product source is required.</p></section>';
+ document.body.appendChild(overlay);root=overlay;selected.clear();page=0;
+ overlay.querySelector('#qr-manager-close').onclick=close;
+ for(const id of ['qr-manager-search','qr-manager-brand','qr-manager-stock'])overlay.querySelector('#'+id).addEventListener('input',()=>{page=0;render()});
+ overlay.querySelector('#qr-manager-list').onclick=event=>{
+  const btn=event.target.closest('button[data-single]');
+  if(btn){event.preventDefault();printKeys([btn.dataset.single]);}
+ };
+ overlay.querySelector('#qr-manager-list').onchange=event=>{
+  if(!event.target.matches('input[data-key]'))return;
+  event.target.checked?selected.add(event.target.dataset.key):selected.delete(event.target.dataset.key);
+  overlay.querySelector('#qr-manager-count').textContent=filtered.length+' matching products · '+selected.size+' selected';
+ };
+ overlay.querySelector('#qr-manager-all').onclick=()=>{visible.forEach(x=>selected.add(x.key));render()};
+ overlay.querySelector('#qr-manager-none').onclick=()=>{selected.clear();render()};
+ overlay.querySelector('#qr-manager-prev').onclick=()=>{page--;render()};
+ overlay.querySelector('#qr-manager-next').onclick=()=>{page++;render()};
+ overlay.querySelector('#qr-manager-print').onclick=()=>printKeys([...selected]);
+ render();
+}
+async function printKeys(keys){
+ if(!(await printAllowed()))return notify('Only Admin and Super Admin may print.',true);
+ const all=productsWithCodes();
+ const items=keys.map(k=>all[Number(k)]?.p).filter(Boolean);
+ if(!items.length)return notify('Choose at least one product.',true);
+ if(items.length>150)return notify('Print a maximum of 150 labels per batch.',true);
+ const unique=new Set(items.map(p=>payload(p)));
+ if(unique.size!==items.length)return notify('Some items have identical code, brand, and name. Print unique labels only; correct duplicate product identities first.',true);
+ try{await loadQrLibrary()}catch(e){return notify(e.message,true)}
+ const opts={code:root?.querySelector('#qr-show-code')?.checked??true,
+  brand:root?.querySelector('#qr-show-brand')?.checked??true,
+  name:root?.querySelector('#qr-show-name')?.checked??true};
+ const generated=[];
+ for(const p of items){
+  const holder=document.createElement('div');holder.style.cssText='position:fixed;left:-10000px;top:0;background:white';
+  document.body.appendChild(holder);
+  new window.QRCode(holder,{text:payload(p),width:160,height:160,correctLevel:window.QRCode.CorrectLevel.M});
+  const canvas=holder.querySelector('canvas'),img=holder.querySelector('img');
+  const png=canvas?.toDataURL('image/png')||img?.src;
+  holder.remove();
+  if(!png)return notify('QR image generation failed.',true);
+  generated.push({png,p});
+ }
+ const pageHtml='<!doctype html><html><head><meta charset="utf-8"><title>L’Imperial Product QR Labels</title>'+
+  '<style>@page{size:A4;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}.label{border:1px solid #ddd;padding:4mm 2mm;text-align:center;break-inside:avoid;min-height:62mm}.label img{width:37mm;height:37mm;object-fit:contain}.brand{font-size:8pt}.code{font-size:10pt;font-weight:700;overflow-wrap:anywhere}.name{font-size:8pt;overflow-wrap:anywhere}.logo{font-size:8pt;letter-spacing:1px;font-weight:bold;margin-bottom:2mm}@media print{.label{border:1px solid #bbb}}</style></head><body><div class="grid">'+
+  generated.map(({png,p})=>'<article class="label"><div class="logo">L’IMPERIAL</div><img src="'+png+'">'+
+   (opts.code?'<div class="code">'+esc(code(p))+'</div>':'')+
+   (opts.brand?'<div class="brand">'+esc(brand(p))+'</div>':'')+
+   (opts.name?'<div class="name">'+esc(name(p))+'</div>':'')+'</article>').join('')+
+   '</div><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>';
+ const printFrame=document.createElement('iframe');printFrame.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px';
+ document.body.appendChild(printFrame);
+ printFrame.contentDocument.open();printFrame.contentDocument.write(pageHtml);printFrame.contentDocument.close();
+ setTimeout(()=>printFrame.remove(),120000);
+}
+async function attach(scanner){
+ if(!scanner||scanner.querySelector('#showroom-qr-manage'))return;
+ if(!(await printAllowed())||!scanner.isConnected)return;
+ const button=document.createElement('button');
+ button.id='showroom-qr-manage';button.type='button';
+ button.textContent='QR Label Manager';
+ button.style.cssText='margin-top:10px;width:100%;padding:9px;border:1px solid #bda16b;border-radius:9px;background:#302c23;color:#f6dcac;font-weight:700;font-size:12px';
+ button.addEventListener('click',open);
+ scanner.querySelector('#showroom-scanner-manual')?.insertAdjacentElement('afterend',button);
+}
+window.ShowroomQrLabels=Object.freeze({payload,resolve,attach,open});
+})();
