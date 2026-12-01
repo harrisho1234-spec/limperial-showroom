@@ -24,7 +24,7 @@ test('header displays latest successful Pages deployment date and time in Cambod
  const page=read('index.html');
  const script=read('app-version.js');
  const meta=releaseMetadata();
- assert.match(page,/<header[\\s\\S]*id="showroom-version-indicator"[\\s\\S]*<\\/header>/);
+ assert.match(page,/<header[\s\S]*id="showroom-version-indicator"[\s\S]*<\/header>/);
  assert.ok(page.includes('app-version.js?v='+meta.version));
  const dom=new JSDOM('<html><head><title>Limperial V4</title></head><body><div id="showroom-version-indicator"><span id="showroom-app-version"></span><span id="showroom-last-updated"></span></div></body></html>',{
   url:'https://showroom.test/',runScripts:'outside-only'
@@ -44,7 +44,7 @@ test('header displays latest successful Pages deployment date and time in Cambod
   const v=dom.window.LImperialAppVersion;
   assert.equal(v.version,meta.version);
   assert.equal(v.lastUpdated,meta.lastUpdated);
-  assert.match(requested,/actions\\/runs\\?status=success/);
+  assert.match(requested,/actions\/runs\?status=success/);
   assert.equal(dom.window.document.getElementById('showroom-app-version').textContent,meta.version);
   assert.equal(dom.window.document.getElementById('showroom-last-updated').textContent,
    'Published 01 Dec 2026, 3:45 pm (ICT)');
@@ -61,7 +61,7 @@ test('fallback never fabricates publish time from the visitor clock',async()=>{
   dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
   await new Promise(resolve=>setImmediate(resolve));
   assert.match(dom.window.document.getElementById('showroom-last-updated').textContent,
-   /^Last release \\d{2} [A-Za-z]{3} \\d{4}$/);
+   /^Last release \d{2} [A-Za-z]{3} \d{4}$/);
  }finally{dom.window.close()}
 });
 
