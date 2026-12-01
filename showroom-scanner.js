@@ -63,6 +63,8 @@
   loading=(async()=>{try{const response=await fetch(scannerSheet);if(!response.ok)throw Error('Google Sheet returned '+response.status);const records=parseCSV(await response.text());if(!records.length)throw Error('Scanner-V4 sheet contains no readable products');external=records;loaded=true;loadError='';return external;}catch(e){loadError=e.message;return [];}finally{loading=null;}})();return loading;
  }
  function ownCodeMatches(query){
+  const resolved=window.ShowroomQrLabels?.resolve(query);
+  if(resolved)return [resolved];
   const normalized=normalize(query);if(!normalized)return [];
   try{return (typeof products!=='undefined'&&Array.isArray(products)?products:[]).filter(p=>normalize(p.code||p.Code||p.productCode||p.sku)===normalized);}catch(_){return [];}
  }
@@ -179,9 +181,11 @@
  function stop(){cameraSession++;active=false;if(reader){try{reader.reset();}catch(_){ }reader=null;}const v=find('showroom-scanner-video');if(v?.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null;}}
  function close(){stop();find('showroom-scanner-modal')?.remove();releaseLayout?.();releaseLayout=null;}
  function apply(code){
-  const val=String(code||'').trim();if(!val)return;
+  const raw=String(code||'').trim();if(!raw)return;
+  const decoded=window.ShowroomQrLabels?.resolve(raw);
+  const val=decoded?String(decoded.code):raw;
   const now=Date.now();if(normalize(lastRead)===normalize(val)&&now-lastReadAt<1400)return;lastRead=val;lastReadAt=now;
-  const match=ownCodeMatches(val)[0];
+  const match=decoded||ownCodeMatches(val)[0];
   if(multiMode){
    if(match){
     const key=String(match.id);
@@ -255,6 +259,7 @@
   const overlay=document.createElement('div');overlay.id='showroom-scanner-modal';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;justify-content:center;align-items:center;padding:16px';
   overlay.innerHTML='<div class="scanner-shell" style="max-width:520px;width:100%;background:#151a22;color:#f5f0e8;border:1px solid #9b8256;border-radius:20px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:19px;font-weight:700">Scan product code</h3><button id="showroom-scanner-close" style="padding:8px" aria-label="Close scanner">✕</button></div><div style="display:flex;gap:8px;margin-top:12px"><button id="showroom-scan-quick" style="flex:1;border-radius:9px;padding:10px;background:#c5a56e;color:#151923;font-weight:700">Quick Scan</button><button id="showroom-scan-multi" style="flex:1;border-radius:9px;padding:10px;background:#28313b;color:#f3e9d7;font-weight:700">Multi-Scan</button></div><video id="showroom-scanner-video" muted playsinline style="margin-top:12px;width:100%;aspect-ratio:4/3;object-fit:cover;background:#080b10;border-radius:12px"></video><div id="showroom-scanner-results" style="max-height:200px;overflow:auto"></div><p id="showroom-scanner-status" style="font-size:12px;margin:9px 0;color:#d9c49b">Starting camera…</p><form id="showroom-scanner-manual" style="display:flex;gap:7px"><input id="showroom-scanner-code" autocomplete="off" placeholder="Or enter / scan product code" style="min-width:0;flex:1;background:#252d39;border:1px solid #786844;border-radius:8px;color:white;padding:11px"><button type="submit" style="background:#a89264;color:#121417;border-radius:8px;padding:10px 14px">Find</button></form></div>';
   document.body.appendChild(overlay);
+  window.ShowroomQrLabels?.attach(overlay);
   releaseLayout=stabilizeLayout(overlay);
   window.ShowroomPhotoScan?.attach(overlay);
   restoreScanDraft();
