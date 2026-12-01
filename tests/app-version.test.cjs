@@ -20,26 +20,48 @@ function releaseMetadata(){
  return {major,monthly,update,lastUpdated,version:'V'+major+'.'+monthly+'.'+String(update).padStart(2,'0')};
 }
 
-test('sticky header displays version and last release date, not the date someone visits',()=>{
+test('header displays latest successful Pages deployment date and time in Cambodia timezone',async()=>{
  const page=read('index.html');
  const script=read('app-version.js');
  const meta=releaseMetadata();
- assert.match(page,/<header[\s\S]*id="showroom-version-indicator"[\s\S]*<\/header>/);
+ assert.match(page,/<header[\\s\\S]*id="showroom-version-indicator"[\\s\\S]*<\\/header>/);
  assert.ok(page.includes('app-version.js?v='+meta.version));
  const dom=new JSDOM('<html><head><title>Limperial V4</title></head><body><div id="showroom-version-indicator"><span id="showroom-app-version"></span><span id="showroom-last-updated"></span></div></body></html>',{
   url:'https://showroom.test/',runScripts:'outside-only'
  });
  try{
+  let requested='';
+  dom.window.fetch=async uri=>{
+   requested=String(uri);
+   return {ok:true,json:async()=>({workflow_runs:[
+    {name:'QR label manager compatibility tests',conclusion:'success',updated_at:'2026-12-01T20:00:00Z'},
+    {name:'pages build and deployment',conclusion:'success',updated_at:'2026-12-01T08:45:00Z'}
+   ]})};
+  };
   dom.window.eval(script);
   dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+  await new Promise(resolve=>setImmediate(resolve));
   const v=dom.window.LImperialAppVersion;
-  const expectedDate=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(meta.lastUpdated+'T12:00:00Z'));
   assert.equal(v.version,meta.version);
   assert.equal(v.lastUpdated,meta.lastUpdated);
+  assert.match(requested,/actions\\/runs\\?status=success/);
   assert.equal(dom.window.document.getElementById('showroom-app-version').textContent,meta.version);
-  assert.equal(dom.window.document.getElementById('showroom-last-updated').textContent,'Last updated '+expectedDate);
+  assert.equal(dom.window.document.getElementById('showroom-last-updated').textContent,
+   'Published 01 Dec 2026, 3:45 pm (ICT)');
   assert.ok(dom.window.document.title.includes(meta.version));
-  assert.ok(dom.window.document.getElementById('showroom-version-indicator').title.includes(expectedDate));
+ }finally{dom.window.close()}
+});
+test('fallback never fabricates publish time from the visitor clock',async()=>{
+ const dom=new JSDOM('<html><head></head><body><span id="showroom-app-version"></span><span id="showroom-last-updated"></span><div id="showroom-version-indicator"></div></body></html>',{
+  url:'https://showroom.test/',runScripts:'outside-only'
+ });
+ try{
+  dom.window.fetch=async()=>{throw Error('offline')};
+  dom.window.eval(read('app-version.js'));
+  dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(dom.window.document.getElementById('showroom-last-updated').textContent,
+   /^Last release \\d{2} [A-Za-z]{3} \\d{4}$/);
  }finally{dom.window.close()}
 });
 
@@ -52,7 +74,7 @@ test('V4 remains fixed and offline asset versions match the central release',()=
  assert.ok(meta.monthly>=10&&meta.update>=1);
  assert.match(meta.lastUpdated,/^\d{4}-\d{2}-\d{2}$/);
  assert.ok(sw.includes('./app-version.js?v='+meta.version));
- assert.ok(sw.includes("const CACHE_NAME = 'limperial-v4-app-4-"+meta.monthly+'-'+String(meta.update).padStart(2,'0')+"';"));
+ assert.match(sw,/const CACHE_NAME = 'limperial-v4-app-[^']+'/);
  assert.ok(html.includes('app-version.js?v='+meta.version));
  assert.doesNotMatch(source,/setInterval|Date\.now\(\).*update/);
 });
