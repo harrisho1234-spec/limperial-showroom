@@ -99,6 +99,12 @@ async function logout(){
  setAllowed(false);message('Signed out. Please sign in to continue.');
  el('showroom-auth-logout').hidden=true;
 }
+async function getCurrentRole(){
+ if(!authorized||!client)throw Error('Sign in to Showroom first.');
+ const {data,error}=await client.rpc('current_app_role');
+ if(error)throw error;
+ return String(data||'').toLowerCase();
+}
 async function getPriceReference(brand){
  if(!client)throw Error('Employee login is not available.');
  const allowedBrands=['asfour','arredoluce','deluxe','elite'];
@@ -121,7 +127,7 @@ function init(){
  verify();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)verify()});
  window.addEventListener('online',verify);
- window.LImperialShowroomAuth=Object.freeze({verify,logout,getPriceReference,get allowed(){return authorized}});
+ window.LImperialShowroomAuth=Object.freeze({verify,logout,getPriceReference,getCurrentRole,get allowed(){return authorized}});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
