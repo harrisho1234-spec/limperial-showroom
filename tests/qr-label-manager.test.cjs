@@ -46,7 +46,7 @@ test('manager cannot print, printing requires authenticated Admin or Super Admin
 });
 test('existing scanner is preserved and new labels are decoded before lookup',()=>{
  assert.match(scanner,/window\.ShowroomQrLabels\?\.resolve\(raw\)/);
- assert.match(scanner,/decoded\|\|ownCodeMatches\(val\)\[0\]/);
+ assert.match(scanner,/decoded\|\|ownCodeMatches\(raw\)\[0\]/);
  assert.match(scanner,/window\.ShowroomQrLabels\?\.attach\(overlay\)/);
  assert.match(scanner,/window\.ZXing\?\.BrowserMultiFormatReader/);
  assert.match(html,/showroom-qr-labels\.js\?v=20261201-qr-lookup-fix2/);
