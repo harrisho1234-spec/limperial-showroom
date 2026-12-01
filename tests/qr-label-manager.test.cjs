@@ -67,13 +67,16 @@ test('exact reported Arredoluce printed QR decodes before product code lookup',(
  assert.doesNotMatch(scanner,/field\.value=raw/);
 });
 
-test('custom sticker paper preset prints exactly 7 columns and 6 rows on 156 by 205.99 mm paper',()=>{
- assert.match(script,/<option value="sticker">Sticker 15\.6 × 20\.599 cm \(7 × 6\)<\/option>/);
+test('custom sticker paper preset prints exactly 6 columns and 7 rows on 156 by 205.99 mm paper',()=>{
+ assert.match(script,/<option value="sticker">Sticker 15\.6 × 20\.599 cm \(6 × 7\)<\/option>/);
  assert.match(script,/const perPage=sticker\?42:12/);
  assert.match(script,/@page\{size:156mm 205\.99mm;margin:0\}/);
- assert.match(script,/grid-template-columns:repeat\(7,22\.285714mm\)/);
- assert.match(script,/grid-template-rows:repeat\(6,34\.331666mm\)/);
- assert.match(script,/max-height:6mm/);
+ assert.match(script,/grid-template-columns:repeat\(6,26mm\)/);
+ assert.match(script,/grid-template-rows:repeat\(7,29\.427142857mm\)/);
+ assert.match(script,/max-height:7mm/);
  assert.match(script,/margins None, scale 100%/);
+ assert.match(script,/width:16\\.5mm;height:16\\.5mm/);
+ assert.match(script,/id="qr-show-brand"/);
+ assert.doesNotMatch(script,/id="qr-show-brand" checked/);
  assert.match(script,/<option value="a4">A4 \(3 columns\)<\/option>/);
 });
