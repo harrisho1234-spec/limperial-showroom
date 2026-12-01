@@ -49,7 +49,7 @@ test('existing scanner is preserved and new labels are decoded before lookup',()
  assert.match(scanner,/decoded\|\|ownCodeMatches\(raw\)\[0\]/);
  assert.match(scanner,/window\.ShowroomQrLabels\?\.attach\(overlay\)/);
  assert.match(scanner,/window\.ZXing\?\.BrowserMultiFormatReader/);
- assert.match(html,/showroom-qr-labels\.js\?v=20261201-sticker-7x6-1/);
+ assert.match(html,/showroom-qr-labels\.js\?v=20261201-sticker-6x7-2/);
 });
 
 test('exact reported Arredoluce printed QR decodes before product code lookup',()=>{
@@ -75,7 +75,7 @@ test('custom sticker paper preset prints exactly 6 columns and 7 rows on 156 by 
  assert.match(script,/grid-template-rows:repeat\(7,29\.427142857mm\)/);
  assert.match(script,/max-height:7mm/);
  assert.match(script,/margins None, scale 100%/);
- assert.match(script,/width:16\\.5mm;height:16\\.5mm/);
+ assert.match(script,/width:16\.5mm;height:16\.5mm/);
  assert.match(script,/id="qr-show-brand"/);
  assert.doesNotMatch(script,/id="qr-show-brand" checked/);
  assert.match(script,/<option value="a4">A4 \(3 columns\)<\/option>/);
