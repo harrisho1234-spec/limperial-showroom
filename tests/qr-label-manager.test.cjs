@@ -80,3 +80,14 @@ test('custom sticker paper preset prints exactly 6 columns and 7 rows on 156 by 
  assert.doesNotMatch(script,/id="qr-show-brand" checked/);
  assert.match(script,/<option value="a4">A4 \(3 columns\)<\/option>/);
 });
+
+test('bulk printing opens a real print window synchronously and uses selected paper name',()=>{
+ assert.match(script,/overlay\.querySelector\('#qr-manager-print'\)\.onclick=\(\)=>startPrint\(\[\.\.\.selected\]\)/);
+ assert.match(script,/const printWindow=window\.open\('','_blank'\)/);
+ assert.match(script,/async function printKeys\(keys,printWindow\)/);
+ assert.match(script,/printWindow\.document\.write\(pageHtml\)/);
+ assert.match(script,/printWindow\.print\(\)/);
+ assert.doesNotMatch(script,/contentDocument\.write\(pageHtml\)/);
+ assert.match(script,/Print Selected on 6 × 7 Sticker Sheet/);
+ assert.match(script,/addEventListener\('change',updatePrintLabel\)/);
+});
