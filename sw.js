@@ -1,15 +1,15 @@
 // Limperial Luxury Showroom Service Worker - V26 Tablet/Laptop Workspace
-const CACHE_NAME = 'limperial-v4-app-4-6-10';
+const CACHE_NAME = 'limperial-v4-app-4-6-11';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './app-version.js?v=V4.6.10',
+  './app-version.js?v=V4.6.11',
   './deluxe-arte-price-reference.js?v=V4.11.26',
   './deluxe-arte-price-reference.css?v=V4.11.07',
   './assets/price-reference/deluxe-arte-photo-map.json',
   './assets/price-reference/deluxe-arte-row-photos.json',
-  './showroom-employee-auth.js?v=V4.11.26',
+  './showroom-employee-auth.js?v=20261202-effects1',
   './showroom-employee-auth.css?v=V4.11.26',
   './showroom-price-visibility.js?v=V4.11.03',
   './showroom-price-visibility.css?v=V4.11.03',
@@ -31,7 +31,9 @@ const STATIC_ASSETS = [
   './promotion-config.js?v=20261007-theme6',
   './quotation-registry.js?v=20261008-history-read1',
   './seasonal-core.js?v=20261202-sets1',
-  './seasonal-promotions.js?v=20261202-sets1',
+  './seasonal-effects.js?v=V4.6.11',
+  './seasonal-effects.css?v=V4.6.11',
+  './seasonal-promotions.js?v=20261202-effects1',
   './assets/seasonal/international-new-year.webp',
   './assets/seasonal/chinese-new-year.webp',
   './assets/seasonal/khmer-new-year.webp',

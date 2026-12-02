@@ -6,7 +6,7 @@
  const RELEASE = Object.freeze({
   major: 4,
   monthly: 6, // Project month: July 2026 = 1, December 2026 = 6
-  update: 10,
+  update: 11,
   lastUpdated: '2026-12-02'
  });
  const version = 'V'+RELEASE.major+'.'+RELEASE.monthly+'.'+String(RELEASE.update).padStart(2,'0');

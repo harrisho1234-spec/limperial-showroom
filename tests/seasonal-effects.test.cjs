@@ -1,0 +1,81 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {JSDOM}=require('jsdom');
+const {PGlite}=require('@electric-sql/pglite');
+const {defaults,effectFor,normalize}=require('../seasonal-effects.js');
+const source=fs.readFileSync(require.resolve('../seasonal-effects.js'),'utf8');
+const tick=()=>new Promise(r=>setImmediate(r));
+test('Cambodia seasonal boundaries, manual override and off switches',()=>{
+ for(const [date,want] of [['2026-11-30T16:59Z','none'],['2026-11-30T17:00Z','snow'],['2026-12-31T17:00Z','gold'],['2027-01-03T17:00Z','none'],['2027-04-12T17:00Z','petals'],['2027-04-16T17:00Z','none']])assert.equal(effectFor(defaults,new Date(date)),want);
+ assert.equal(effectFor({...defaults,enabled:false},new Date('2026-12-02')),'none');
+ for(const effect of ['snow','gold','petals','none'])assert.equal(effectFor({...defaults,automatic:false,effect},new Date('2026-06-01')),effect);
+ assert.equal(normalize({effect:'<script>',duration:99}).effect,'none');
+});
+async function setup(options={}) {
+ const dom=new JSDOM('<div id="showroom-management-actions"></div><button id="catalog">Product</button>',{url:'https://showroom.test',runScripts:'outside-only'}),w=dom.window;
+ const state={row:{...defaults,automatic:false,revision:1},role:'admin',fail:false,saves:0,...options};
+ const timers=new Map();let next=0;
+ w.setInterval=()=>1;w.setTimeout=(fn,ms)=>{const id=++next;timers.set(id,{fn,ms});return id;};w.clearTimeout=id=>timers.delete(id);
+ const motion={matches:!!options.reduced,addEventListener(_,fn){this.change=fn;}};w.matchMedia=()=>motion;
+ Object.defineProperty(w.document,'hidden',{value:false,writable:true});
+ w.LImperialShowroomAuth={allowed:options.allowed!==false};
+ w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+ const client={auth:{onAuthStateChange(){}},rpc:async()=>({data:state.role}),from(){let payload,revision;
+  const q={select(){return q;},eq(k,v){if(k==='revision')revision=v;return q;},update(p){payload=p;return q;},async single(){
+   if(state.fail)return {error:{message:'Offline'}};
+   if(payload){if(revision!==state.row.revision)return {error:{message:'Conflict'}};state.saves++;state.row={...state.row,...payload,revision:revision+1};}
+   return {data:{...state.row}};
+  }};return q;
+ }};
+ w.eval(source);w.SeasonalEffects.init(client);await tick();
+ return {w,dom,state,timers,motion,close:()=>dom.window.close()};
+}
+test('opening runs for eight seconds, once per session, without capturing catalog clicks',async()=>{
+ const t=await setup();try{
+  const {w,timers}=t;const layer=w.document.getElementById('seasonal-effects-layer');assert.equal(layer.children.length,24);assert.equal(layer.getAttribute('aria-hidden'),'true');
+  let clicks=0;w.document.getElementById('catalog').onclick=()=>clicks++;w.document.getElementById('catalog').click();assert.equal(clicks,1);
+  const timer=[...timers.values()].find(x=>x.ms===8000);assert.ok(timer);timer.fn();
+  await w.SeasonalEffects.refresh();assert.equal(w.document.getElementById('seasonal-effects-layer'),null);
+  assert.equal(w.sessionStorage.getItem('limperial-seasonal-opening-shown'),'1');
+  assert.match(fs.readFileSync(require.resolve('../seasonal-effects.css'),'utf8'),/pointer-events:none!important/);
+ }finally{t.close();}
+});
+test('reduced motion, failed load and unauthenticated opening do not animate',async()=>{
+ for(const options of [{reduced:true},{fail:true},{allowed:false}]){const t=await setup(options);assert.equal(t.w.document.getElementById('seasonal-effects-layer'),null);t.close();}
+ const t=await setup({allowed:false});try{t.w.LImperialShowroomAuth.allowed=true;t.w.document.dispatchEvent(new t.w.Event('showroom:employee-authorized'));await tick();assert.ok(t.w.document.getElementById('seasonal-effects-layer'));t.motion.matches=true;t.motion.change();assert.equal(t.w.document.getElementById('seasonal-effects-layer'),null);}finally{t.close();}
+});
+test('all durations stop, continuous pauses, and global disabling stops active effects',async()=>{
+ for(const duration of [5,8,15,0]){
+  const t=await setup({row:{...defaults,automatic:false,duration,revision:1}});try{
+   if(duration)assert.ok([...t.timers.values()].some(x=>x.ms===duration*1000));
+   else{assert.equal(t.timers.size,0);t.w.document.hidden=true;t.w.document.dispatchEvent(new t.w.Event('visibilitychange'));assert.equal(t.w.document.getElementById('seasonal-effects-layer'),null);t.w.document.hidden=false;t.w.document.dispatchEvent(new t.w.Event('visibilitychange'));await tick();assert.ok(t.w.document.getElementById('seasonal-effects-layer'));}
+   t.state.row.enabled=false;await t.w.SeasonalEffects.refresh();assert.equal(t.w.document.getElementById('seasonal-effects-layer'),null);
+  }finally{t.close();}
+ }
+});
+test('management roles, shared save, stale edits and failed saves',async()=>{
+ const t=await setup();try{
+  const {w,state}=t,el=id=>w.document.getElementById(id);
+  for(const role of ['manager','sales','marketing',null]){state.role=role;await w.SeasonalEffects.setManagement(true);assert.equal(el('seasonal-effects-manage-button').hidden,true);}
+  for(const role of ['admin','super_admin']){state.role=role;await w.SeasonalEffects.setManagement(true);assert.equal(el('seasonal-effects-manage-button').hidden,false);}
+  el('seasonal-effects-manage-button').click();await tick();await tick();assert.equal(el('seasonal-effects-dialog').open,true);
+  el('se-enabled').checked=false;el('se-form').dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();assert.equal(state.row.enabled,false);assert.equal(state.saves,1);assert.match(el('se-status').textContent,/Saved for all staff/);
+  state.row.revision++;el('se-form').dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();assert.equal(state.saves,1);assert.match(el('se-status').textContent,/Not saved/);
+  state.fail=true;el('se-form').dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();assert.equal(state.saves,1);
+  await w.SeasonalEffects.setManagement(false);assert.equal(el('seasonal-effects-dialog').open,false);
+ }finally{t.close();}
+});
+test('database allows shared reads and only Admin/Super Admin updates with validated values',async()=>{
+ const db=new PGlite();try{
+  await db.exec("create role anon;create role authenticated;create function public.current_app_role() returns text language sql as $$select current_setting('app.test_role',true)$$;revoke all on function public.current_app_role() from public,anon;grant execute on function public.current_app_role() to authenticated;");
+  await db.exec(fs.readFileSync(require.resolve('../database/seasonal-effects.sql'),'utf8'));
+  await db.exec('set role anon');assert.equal((await db.query('select * from public.showroom_effect_settings')).rows[0].duration,8);await assert.rejects(()=>db.exec('update public.showroom_effect_settings set enabled=false'));
+  await db.exec('set role authenticated');
+  for(const role of ['sales','manager','marketing','']){await db.query("select set_config('app.test_role',$1,false)",[role]);assert.equal((await db.query('update public.showroom_effect_settings set enabled=false returning id')).rows.length,0);}
+  for(const role of ['admin','super_admin']){await db.query("select set_config('app.test_role',$1,false)",[role]);assert.equal((await db.query('update public.showroom_effect_settings set enabled=false returning id')).rows.length,1);}
+  for(const assignment of ["effect='invalid'",'duration=10','enabled=null','revision=999'])await assert.rejects(()=>db.exec('update public.showroom_effect_settings set '+assignment));
+  await assert.rejects(()=>db.exec("insert into public.showroom_effect_settings(id) values ('other')"));await assert.rejects(()=>db.exec('delete from public.showroom_effect_settings'));
+  assert.equal((await db.query('select revision from public.showroom_effect_settings')).rows[0].revision,3);
+ }finally{await db.close();}
+});

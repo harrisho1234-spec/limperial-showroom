@@ -282,6 +282,7 @@
   }
   function setManagerMode(on){
     managerVisible=!!on;
+    window.SeasonalEffects?.setManagement(managerVisible);
     const actions=ui('showroom-management-actions');
     if(actions){
       actions.classList.toggle('hidden',!managerVisible);
@@ -1026,6 +1027,7 @@
     ui('seasonal-promo-modal')?.addEventListener('click',e=>{if(e.target.id==='seasonal-promo-modal')closeManager();});
     if(!client){console.warn('[Seasonal promotions] Shared client unavailable');return;}
     refresh();
+    window.SeasonalEffects?.init(client);
     syncManagementControlVisibility();
     client.auth.onAuthStateChange(()=>{setTimeout(syncManagementControlVisibility,0);});
     // Refresh at least every five minutes; date changes are checked in Cambodia time.
