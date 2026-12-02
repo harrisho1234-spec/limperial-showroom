@@ -86,9 +86,14 @@ serviceWorker=serviceWorker.replace(
 if(!serviceWorker.includes("const CACHE_NAME = 'limperial-v4-app-4-"+nextMonthly+'-'+String(nextUpdate).padStart(2,'0')+"';")){
  throw Error('Missing cache version in sw.js');
 }
+const releaseFile='release-version.json';
+const releaseManifest=JSON.stringify({
+ version:newTag,major,monthly:nextMonthly,update:nextUpdate,lastUpdated:date
+},null,2)+'\n';
 if(!dryRun){
  fs.writeFileSync(path.join(root,'app-version.js'),nextData);
  fs.writeFileSync(path.join(root,'index.html'),index);
  fs.writeFileSync(path.join(root,'sw.js'),serviceWorker);
+ fs.writeFileSync(path.join(root,releaseFile),releaseManifest);
 }
 process.stdout.write(oldTag+' → '+newTag+' | Last updated '+date+(dryRun?' | dry run':' | files updated')+'\n');
