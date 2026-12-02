@@ -232,3 +232,29 @@ test('new quotations and Sales Orders default to original order without changing
     // The type switch resets the choice only when !restored.
     assert.match(html, /if \(!restored\) \{\s*const groupModeSelect=/);
 });
+
+test('legacy quotation floor assignments carry into Sales Orders and back without changing amounts',()=>{
+ const f=loadDocumentFunctions();
+ const inputs=rows();
+ const before=JSON.stringify(inputs);
+ f.documentType='sales_order';
+ assert.equal(f.documentSectionName(inputs[0]),'Ground Floor');
+ assert.equal(f.documentSectionName(inputs[1]),'First Floor');
+ assert.deepEqual(asNames(f.planDocumentGroups(inputs,'floor',0)),[
+  ['Ground Floor',['A','C']],['First Floor',['B','D']],['Unassigned Items',['E']]
+ ]);
+ assert.equal(JSON.stringify(inputs),before,'section lookup is read-only');
+ const item={id:'1',discount:25,customPrice:999,documentSections:{quotation:'Floor 1204'}};
+ assert.equal(f.documentSectionName(item,'sales_order'),'Floor 1204');
+ assert.equal(item.discount,25);assert.equal(item.customPrice,999);
+});
+test('type switch retains group mode and subtotal choice independently of saved document fields',()=>{
+ assert.match(html,/const sharedGrouping = !isRestoringSavedDocumentState/);
+ assert.match(html,/\['quotation','sales_order'\]\.includes\(previousType\)/);
+ assert.match(html,/if \(sharedGrouping\) \{/);
+ assert.match(html,/mode\.value=sharedGrouping\.mode/);
+ assert.match(html,/totals\.checked=sharedGrouping\.subtotals/);
+ assert.match(html,/style\.value=sharedGrouping\.noDiscountStyle/);
+ assert.match(html,/row\.documentSections\.quotation=label/);
+ assert.match(html,/row\.documentSections\.sales_order=label/);
+});
