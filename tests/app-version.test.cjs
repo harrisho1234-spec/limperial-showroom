@@ -116,3 +116,32 @@ test('update and monthly release previews increment correctly without modifying 
  assert.equal(nextMonth,7,'January 2027 continues to month seven, not reset');
  assert.deepEqual(watched.map(read),originals,'dry run never writes app files');
 });
+
+test('new version checker compares project-month releases and uses uncached same-origin manifest',()=>{
+ const script=read('app-version.js');
+ const sw=read('sw.js');
+ const manifest=JSON.parse(read('release-version.json'));
+ const meta=releaseMetadata();
+ assert.equal(manifest.version,meta.version);
+ assert.equal(manifest.lastUpdated,meta.lastUpdated);
+ assert.match(script,/release-version\\.json/);
+ assert.match(script,/cache:'no-store'/);
+ assert.match(script,/setInterval\\(checkForUpdates,VERSION_CHECK_INTERVAL_MS\\)/);
+ assert.match(script,/visibilitychange/);
+ assert.match(script,/showroom-update-now/);
+ assert.match(script,/ShowroomPhase1\\?\\.flushDraft/);
+ assert.match(sw,/release-version\\.json/);
+ const dom=new JSDOM('<html><head></head><body><span id="showroom-app-version"></span><span id="showroom-last-updated"></span><div id="showroom-version-indicator"></div></body></html>',{url:'https://showroom.test/',runScripts:'outside-only'});
+ try{
+  dom.window.fetch=async()=>({ok:true,json:async()=>({version:'V4.7.01',major:4,monthly:7,update:1})});
+  dom.window.eval(script);
+  dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+  const cmp=dom.window.LImperialVersionChecker.compareVersions;
+  assert.equal(cmp('V4.7.01','V4.6.06'),1);
+  assert.equal(cmp('V4.6.05','V4.6.06'),-1);
+  assert.equal(cmp('V4.6.06','V4.6.06'),0);
+  assert.equal(cmp('invalid','V4.6.06'),0);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(dom.window.document.getElementById('showroom-update-available').textContent,/V4.7.01/);
+ }finally{dom.window.close()}
+});
