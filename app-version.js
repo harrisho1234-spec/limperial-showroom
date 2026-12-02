@@ -5,9 +5,9 @@
  'use strict';
  const RELEASE = Object.freeze({
   major: 4,
-  monthly: 11,
-  update: 26,
-  lastUpdated: '2026-11-21'
+  monthly: 12,
+  update: 1,
+  lastUpdated: '2026-12-02'
  });
  const version = 'V'+RELEASE.major+'.'+RELEASE.monthly+'.'+String(RELEASE.update).padStart(2,'0');
  const date = new Date(RELEASE.lastUpdated+'T12:00:00Z');
