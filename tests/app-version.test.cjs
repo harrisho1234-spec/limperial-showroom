@@ -117,7 +117,7 @@ test('update and monthly release previews increment correctly without modifying 
  assert.deepEqual(watched.map(read),originals,'dry run never writes app files');
 });
 
-test('new version checker compares project-month releases and uses uncached same-origin manifest',()=>{
+test('new version checker compares project-month releases and uses uncached same-origin manifest',async()=>{
  const script=read('app-version.js');
  const sw=read('sw.js');
  const manifest=JSON.parse(read('release-version.json'));
