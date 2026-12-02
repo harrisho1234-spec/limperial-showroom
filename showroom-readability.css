@@ -204,20 +204,41 @@ body.theme-dark {
   #main-app > header #showroom-version-indicator {font-size: 10.5px !important;}
 }
 
-/* Showroom development history — subtle but readable in both themes. */
+/* Compact development credit: a slim viewport-bottom strip, not a flex row.
+   Keep a small safe area inside the content so pager and quote buttons stay usable. */
 #main-app #showroom-development-footer {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: calc(20px + env(safe-area-inset-bottom, 0px));
+  padding: 1px 8px env(safe-area-inset-bottom, 0px) !important;
+  margin: 0;
   background: var(--sr-chrome-control, #1e293b);
   color: #f2e4ce !important;
   border-top: 1px solid var(--sr-chrome-line, rgba(223,178,108,.27));
+  font-size: 9px !important;
+  line-height: 1.1;
   font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
 }
-#main-app > header #showroom-release-year {
-  color: #f0d8ac !important;
-  opacity: 1 !important;
+#main-app > main {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
 }
 @media (min-width: 1024px) {
   #main-app > main {
-    /* Reserve space for the development footer in the fixed-height desktop layout. */
-    height: calc(100vh - 90px) !important;
+    /* Use the flex-allocated viewport space rather than a second hardcoded height.
+       Footer is fixed, and therefore does not consume another layout row. */
+    height: auto !important;
+    min-height: 0;
   }
+}
+@media print {
+  #main-app #showroom-development-footer { display: none !important; }
 }
