@@ -59,9 +59,7 @@
  }
  function renderAppVersion(){
   const number=document.getElementById('showroom-app-version');
-  const releaseYear=document.getElementById('showroom-release-year');
   if(number)number.textContent=version;
-  if(releaseYear)releaseYear.textContent=RELEASE.lastUpdated.slice(0,4);
   setUpdatedText('Last release '+displayDate);
   document.title="L'Imperial Showroom "+version;
   loadPublishedTime();
