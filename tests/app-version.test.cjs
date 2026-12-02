@@ -32,7 +32,7 @@ test('header displays latest successful Pages deployment date and time in Cambod
  try{
   let requested='';
   dom.window.fetch=async uri=>{
-   requested=String(uri);
+   if(String(uri).includes('api.github.com'))requested=String(uri);
    return {ok:true,json:async()=>({workflow_runs:[
     {name:'QR label manager compatibility tests',conclusion:'success',updated_at:'2026-12-01T20:00:00Z'},
     {name:'pages build and deployment',conclusion:'success',updated_at:'2026-12-01T08:45:00Z'}
@@ -92,7 +92,7 @@ test('V4 remains fixed and offline asset versions match the central release',()=
  assert.match(sw,/const CACHE_NAME = 'limperial-v4-app-[^']+'/);
  assert.ok(html.includes('app-version.js?v='+meta.version));
  assert.doesNotMatch(source,/Date\\.now\\(\\).*update/);
- assert.match(source,/VERSION_CHECK_INTERVAL_MS=5\\*60\\*1000/);
+ assert.ok(source.includes('VERSION_CHECK_INTERVAL_MS=5*60*1000'));
 });
 
 test('update and monthly release previews increment correctly without modifying files',()=>{
@@ -124,13 +124,13 @@ test('new version checker compares project-month releases and uses uncached same
  const meta=releaseMetadata();
  assert.equal(manifest.version,meta.version);
  assert.equal(manifest.lastUpdated,meta.lastUpdated);
- assert.match(script,/release-version\\.json/);
+ assert.ok(script.includes('release-version.json'));
  assert.match(script,/cache:'no-store'/);
- assert.match(script,/setInterval\\(checkForUpdates,VERSION_CHECK_INTERVAL_MS\\)/);
+ assert.ok(script.includes('setInterval(checkForUpdates,VERSION_CHECK_INTERVAL_MS)'));
  assert.match(script,/visibilitychange/);
  assert.match(script,/showroom-update-now/);
- assert.match(script,/ShowroomPhase1\\?\\.flushDraft/);
- assert.match(sw,/release-version\\.json/);
+ assert.ok(script.includes('ShowroomPhase1?.flushDraft'));
+ assert.ok(sw.includes('release-version.json'));
  const dom=new JSDOM('<html><head></head><body><span id="showroom-app-version"></span><span id="showroom-last-updated"></span><div id="showroom-version-indicator"></div></body></html>',{url:'https://showroom.test/',runScripts:'outside-only'});
  try{
   dom.window.fetch=async()=>({ok:true,json:async()=>({version:'V4.7.01',major:4,monthly:7,update:1})});
