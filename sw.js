@@ -1,10 +1,10 @@
 // Limperial Luxury Showroom Service Worker - V26 Tablet/Laptop Workspace
-const CACHE_NAME = 'limperial-v4-app-4-6-06';
+const CACHE_NAME = 'limperial-v4-app-4-6-07';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './app-version.js?v=V4.6.06',
+  './app-version.js?v=V4.6.07',
   './deluxe-arte-price-reference.js?v=V4.11.26',
   './deluxe-arte-price-reference.css?v=V4.11.07',
   './assets/price-reference/deluxe-arte-photo-map.json',
@@ -30,8 +30,8 @@ const STATIC_ASSETS = [
   './showroom-readability.css?v=20261202-year-footer1',
   './promotion-config.js?v=20261007-theme6',
   './quotation-registry.js?v=20261008-history-read1',
-  './seasonal-core.js?v=20261007-theme6',
-  './seasonal-promotions.js?v=20261109-priceeye1',
+  './seasonal-core.js?v=20261202-sets1',
+  './seasonal-promotions.js?v=20261202-sets1',
   './assets/seasonal/international-new-year.webp',
   './assets/seasonal/chinese-new-year.webp',
   './assets/seasonal/khmer-new-year.webp',
