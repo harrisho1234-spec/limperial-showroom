@@ -5,7 +5,7 @@
  'use strict';
  const RELEASE = Object.freeze({
   major: 4,
-  monthly: 12,
+  monthly: 6, // Project month: July 2026 = 1, December 2026 = 6
   update: 1,
   lastUpdated: '2026-12-02'
  });
