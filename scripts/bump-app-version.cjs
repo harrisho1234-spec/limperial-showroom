@@ -2,7 +2,7 @@
 /* Release bump for L'Imperial Showroom.
  * node scripts/bump-app-version.cjs update [--date YYYY-MM-DD] [--dry-run]
  * node scripts/bump-app-version.cjs monthly [--date YYYY-MM-DD] [--dry-run]
- * V4 stays fixed; the middle number identifies the major/monthly release,
+ * V4 stays fixed; the middle number counts project months from July 2026 = 1,
  * and the last update number is always shown with two digits (01, 02, 03...).
  */
 'use strict';
@@ -41,15 +41,29 @@ const update=Number(field('update',/\bupdate:\s*(\d+)/));
 const lastUpdated=field('lastUpdated',/\blastUpdated:\s*'(\d{4}-\d{2}-\d{2})'/);
 if(major!==4)throw Error('The major version must stay V4');
 if(date<lastUpdated)throw Error('Release date cannot precede the current version date');
-const releaseMonth=Number(date.slice(5,7));
-const sameCalendarMonth=releaseMonth===monthly && date.slice(0,4)===lastUpdated.slice(0,4);
-if(kind==='monthly'&&sameCalendarMonth){
+// Project-month numbering starts at July 2026 = 1 and never resets in January.
+const PROJECT_START_YEAR=2026;
+const PROJECT_START_MONTH=7;
+function projectMonth(dateText){
+ const year=Number(dateText.slice(0,4));
+ const month=Number(dateText.slice(5,7));
+ const result=(year-PROJECT_START_YEAR)*12+month-PROJECT_START_MONTH+1;
+ if(result<1)throw Error('Release date predates the 21 July 2026 project start');
+ return result;
+}
+const currentProjectMonth=projectMonth(lastUpdated);
+const releaseProjectMonth=projectMonth(date);
+if(monthly!==currentProjectMonth){
+ throw Error('Current version monthly field does not match project month for '+lastUpdated);
+}
+const sameProjectMonth=releaseProjectMonth===currentProjectMonth;
+if(kind==='monthly'&&sameProjectMonth){
  throw Error('Monthly release requires a new calendar month');
 }
-if(kind==='update'&&!sameCalendarMonth){
+if(kind==='update'&&!sameProjectMonth){
  throw Error('Calendar month changed: use monthly to reset the update number');
 }
-const nextMonthly=kind==='monthly'?releaseMonth:monthly;
+const nextMonthly=kind==='monthly'?releaseProjectMonth:monthly;
 const nextUpdate=kind==='monthly'?1:update+1;
 const oldTag='V4.'+monthly+'.'+String(update).padStart(2,'0');
 const newTag='V4.'+nextMonthly+'.'+String(nextUpdate).padStart(2,'0');
