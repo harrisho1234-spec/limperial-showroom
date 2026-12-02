@@ -6,7 +6,7 @@
     <title>Limperial V4</title>
     <link rel="stylesheet" href="showroom-price-visibility.css?v=V4.11.03">
     <script defer src="showroom-price-visibility.js?v=V4.11.03"></script>
-    <script defer src="app-version.js?v=V4.11.26"></script>
+    <script defer src="app-version.js?v=V4.12.01"></script>
     <link rel="stylesheet" href="deluxe-arte-price-reference.css?v=V4.11.07">
     <script defer src="deluxe-arte-price-reference.js?v=V4.11.26"></script>
     <link rel="stylesheet" href="asfour-price-reference.css?v=V4.11.20">
@@ -386,6 +386,8 @@
             <div id="showroom-version-indicator" role="note"
                  class="flex items-center justify-end gap-1.5 text-[9px] sm:text-[10px] leading-4 text-luxury-soft select-none"
                  aria-label="Application version and last updated date">
+                <span id="showroom-release-year" class="font-semibold text-[#F0D8AC]">2026</span>
+                <span aria-hidden="true" class="text-[#E9CC9A]">·</span>
                 <span id="showroom-app-version" class="font-bold tracking-wide text-luxury-gold"></span>
                 <span aria-hidden="true" class="text-luxury-muted">·</span>
                 <span id="showroom-last-updated" class="text-luxury-muted"></span>
@@ -615,6 +617,11 @@
                 </div>
             </aside>
         </main>
+        <footer id="showroom-development-footer" class="w-full shrink-0 text-center py-2 px-3 text-[10px] sm:text-xs tracking-wide" role="contentinfo" aria-label="Showroom development history">
+            <span>L’Imperial Showroom</span>
+            <span aria-hidden="true" class="mx-1">·</span>
+            <span>Development started 21 July 2026</span>
+        </footer>
     </div>
 
     <div id="mobile-cart-drawer" class="lg:hidden fixed inset-0 bg-black/80 z-50 backdrop-blur-sm pointer-events-none opacity-0 transition-opacity duration-300 flex justify-end flex-col">
