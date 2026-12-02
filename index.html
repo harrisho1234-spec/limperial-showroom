@@ -3654,6 +3654,9 @@
                         showNotification('This Set has no valid component items.', 'error');
                         return;
                     }
+                    // Apply only the whole-set seasonal offer to this new cart line.
+                    // Keep member products, quantities and their individual prices intact.
+                    setEntry.setPrice = Number(productObj.setPrice ?? productObj.price);
                     cart.push(setEntry);
                     showNotification(`Added Set “${productObj.itemName}” to Interest List.`, 'success');
                 }
