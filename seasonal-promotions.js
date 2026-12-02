@@ -205,7 +205,7 @@
   function isFeatured(product){return !!featuredMap().get(codeOf(product?.code));}
   function cards(){
     const matches=featuredMap();
-    return rawProducts().filter(p=>!p.isSet&&matches.has(codeOf(p.code))).map(view);
+    return rawProducts().filter(p=>matches.has(codeOf(p.code))).map(view);
   }
   function renderBanner(){
     const box=ui('seasonal-promotions-section');
@@ -218,7 +218,7 @@
     box.innerHTML='<div class="flex flex-wrap justify-between gap-3 items-center mb-3"><div>'+
       '<div class="text-[10px] tracking-[.16em] uppercase font-bold text-luxury-gold"><i class="fa-solid fa-star mr-1"></i> Seasonal Promotion</div>'+
       '<h3 class="font-serif font-semibold text-luxury-text text-lg sm:text-xl">'+escapeHtml(names.join(' · ')||'Seasonal Promotions')+'</h3>'+
-      '<p class="text-xs text-luxury-muted mt-1">'+list.length+' featured products · Promotions end automatically on their campaign dates</p></div>'+
+      '<p class="text-xs text-luxury-muted mt-1">'+list.length+' featured products & sets · Promotions end automatically on their campaign dates</p></div>'+
       '<button type="button" id="seasonal-view-all" class="px-3 py-2 rounded-xl text-xs font-bold border border-luxury-gold/30 bg-luxury-accent/40 text-luxury-gold hover:bg-luxury-accent">'+(showingAll?'Show Normal Catalog':'View All Promotions')+' <i class="fa-solid fa-arrow-right ml-1"></i></button></div>'+
       (showingAll?'<p class="text-xs text-luxury-muted">Showing seasonal promotion items in the catalog below. Other search filters still work.</p>':
         '<div class="flex gap-3 overflow-x-auto pb-2">'+featured.map(p=>{
@@ -230,7 +230,7 @@
             '<div class="relative h-28 sm:h-32 bg-white flex items-center justify-center overflow-hidden">'+
               (url?'<img class="max-h-full max-w-full object-contain" loading="lazy" src="'+url+'" alt="">':'<i class="fa-solid fa-gem text-luxury-gold/40 text-3xl"></i>')+
               '<span class="absolute top-1 left-1 bg-amber-100 text-amber-800 px-2 py-0.5 text-[9px] rounded-md font-bold uppercase">'+escapeHtml(prom.badge||'Offer')+'</span>'+
-            '</div><div class="p-2"><div class="text-[9px] text-luxury-muted truncate">'+escapeHtml(p.code)+'</div>'+
+            '</div><div class="p-2"><div class="text-[9px] text-luxury-muted truncate">'+escapeHtml(p.isSet?'PRODUCT SET':p.code)+'</div>'+
             '<div class="text-xs text-luxury-text font-semibold truncate">'+escapeHtml(p.itemName)+'</div>'+
             '<div class="showroom-sales-price mt-1 text-sm font-bold text-luxury-gold">'+price(p.price)+'</div></div></button>'+
             '<button type="button" data-promo-select="'+escapeHtml(p.id)+'" class="block w-full py-2 border-t border-luxury-gold/15 text-[10px] uppercase font-bold tracking-wide text-luxury-gold hover:bg-luxury-accent/40"><i class="fa-solid fa-plus mr-1"></i>Select</button></div>';
@@ -238,7 +238,7 @@
     ui('seasonal-view-all')?.addEventListener('click',toggleAll);
     box.querySelectorAll('[data-promo-open]').forEach(el=>el.addEventListener('click',()=>openProductDetailModal(el.dataset.promoOpen)));
     box.querySelectorAll('[data-promo-select]').forEach(el=>{
-      const selected=typeof cart!=='undefined'&&cart.some(line=>line.type!=='set'&&String(line.item?.id)===el.dataset.promoSelect);
+      const selected=typeof cart!=='undefined'&&cart.some(line=>line.type==='set' ? String(line.setId||line.id)===el.dataset.promoSelect : String(line.item?.id)===el.dataset.promoSelect);
       el.textContent=selected?'Remove from List':'Select';
       el.setAttribute('aria-pressed',String(selected));
       el.addEventListener('click',()=>{toggleCartSelection(el.dataset.promoSelect);renderBanner();});
@@ -757,8 +757,8 @@
       '<p class="text-xs text-luxury-muted">Dates include the full day in Cambodia time. A blank discount and blank item prices only feature products. Item prices override the campaign discount; discounts do not stack. Existing quotes keep their selected prices. Selected Interest List products are included in new campaigns.</p>'+
       '<p class="text-[10px] text-luxury-muted">The selected seasonal background appears only while this campaign is active. If multiple themed campaigns overlap, the active campaign with the latest start date controls the showroom background.</p>'+
       '<div class="rounded-xl border border-luxury-gold/15 p-3 space-y-3">'+
-      '<div class="flex flex-wrap justify-between items-end gap-2"><label class="text-xs font-bold text-luxury-text">Select Products <span id="sp-count" class="text-luxury-gold"></span></label><span class="text-[10px] text-luxury-muted">Optional item-specific promotion prices</span></div>'+
-      '<input id="sp-product-search" class="w-full border border-luxury-gold/20 bg-luxury-dark rounded-xl px-3 py-2.5 text-xs outline-none text-luxury-text" placeholder="Search by product code or name" value="'+escapeHtml(searchQuery)+'">'+
+      '<div class="flex flex-wrap justify-between items-end gap-2"><label class="text-xs font-bold text-luxury-text">Select Products & Sets <span id="sp-count" class="text-luxury-gold"></span></label><span class="text-[10px] text-luxury-muted">Optional item-specific promotion prices</span></div>'+
+      '<input id="sp-product-search" class="w-full border border-luxury-gold/20 bg-luxury-dark rounded-xl px-3 py-2.5 text-xs outline-none text-luxury-text" placeholder="Search products or saved sets" value="'+escapeHtml(searchQuery)+'">'+
       '<div id="sp-selected" class="max-h-48 overflow-y-auto space-y-1"></div>'+
       '<div id="sp-product-results" class="max-h-52 overflow-y-auto space-y-1"></div></div>'+
       '<div class="flex flex-wrap gap-2 justify-end"><button type="button" id="sp-cancel-edit" class="px-4 py-2.5 border border-luxury-gold/20 rounded-lg text-xs font-bold text-luxury-muted">Cancel</button>'+
@@ -889,16 +889,16 @@
     const selected=ui('sp-selected');const results=ui('sp-product-results');
     if(!selected||!results)return;
     ui('sp-count').textContent=chosen.size+' selected';
-    const known=new Map(rawProducts().filter(p=>p.code&&!p.isSet).map(p=>[codeOf(p.code),p]));
+    const known=new Map(rawProducts().filter(p=>p.code).map(p=>[codeOf(p.code),p]));
     selected.innerHTML=chosen.size?
-      '<div class="text-[10px] uppercase font-bold text-luxury-muted mb-1">Selected products · promo price optional</div>'+
+      '<div class="text-[10px] uppercase font-bold text-luxury-muted mb-1">Selected products & sets · promo price optional</div>'+
       [...chosen.values()].map(item=>{
         const prod=known.get(item.code);
         return '<div class="flex gap-2 items-center justify-between bg-luxury-accent/40 rounded-lg py-1.5 px-2">'+
-        '<div class="min-w-0 flex-1"><div class="text-xs text-luxury-text truncate">'+escapeHtml(item.code)+' · '+escapeHtml(prod?.itemName||'Saved product')+'</div></div>'+
+        '<div class="min-w-0 flex-1"><div class="text-xs text-luxury-text truncate">'+escapeHtml(prod?.isSet?'SET':'PRODUCT')+' · '+escapeHtml(prod?.itemName||item.code)+' <span class="text-[9px] text-luxury-muted">'+escapeHtml(item.code)+'</span>'+'</div></div>'+
         '<input type="number" min="0" step="0.01" aria-label="Promotional price for '+escapeHtml(item.code)+'" data-sp-price="'+escapeHtml(item.code)+'" value="'+escapeHtml(item.promo_price??'')+'" placeholder="Promo $" class="w-24 shrink-0 bg-luxury-card border border-luxury-gold/20 text-luxury-text text-xs rounded-lg px-2 py-1.5">'+
         '<button type="button" data-sp-remove="'+escapeHtml(item.code)+'" class="text-red-500 text-xs px-1" aria-label="Remove '+escapeHtml(item.code)+'"><i class="fa-solid fa-xmark"></i></button></div>';
-      }).join(''):'<div class="text-[10px] text-luxury-muted">No products selected yet.</div>';
+      }).join(''):'<div class="text-[10px] text-luxury-muted">No products or sets selected yet.</div>';
     selected.querySelectorAll('[data-sp-price]').forEach(el=>el.addEventListener('change',()=>{
       const v=el.value.trim();
       const item=chosen.get(el.dataset.spPrice);
@@ -906,12 +906,12 @@
     }));
     selected.querySelectorAll('[data-sp-remove]').forEach(el=>el.addEventListener('click',()=>{chosen.delete(el.dataset.spRemove);renderPicker();}));
     const term=searchQuery.trim().toLowerCase();
-    const candidates=rawProducts().filter(p=>p.code&&!p.isSet&&!chosen.has(codeOf(p.code))&&(
+    const candidates=rawProducts().filter(p=>p.code&&!chosen.has(codeOf(p.code))&&(
       !term||String(p.code).toLowerCase().includes(term)||String(p.itemName||'').toLowerCase().includes(term)
     )).slice(0,50);
-    results.innerHTML='<div class="text-[10px] font-bold uppercase text-luxury-muted mb-1">Add Products'+(term?' · Search matches':' · First 50')+'</div>'+
+    results.innerHTML='<div class="text-[10px] font-bold uppercase text-luxury-muted mb-1">Add Products & Sets'+(term?' · Search matches':' · First 50')+'</div>'+
       (candidates.map(p=>'<button type="button" data-sp-add="'+escapeHtml(p.code)+'" class="text-left w-full px-2 py-2 rounded-md border-b border-luxury-gold/10 text-xs hover:bg-luxury-accent/40 flex gap-2">'+
-        '<i class="fa-regular fa-square-plus text-luxury-gold"></i><span class="truncate">'+escapeHtml(p.code)+' · '+escapeHtml(p.itemName)+'</span></button>').join('')||
+        '<i class="fa-regular fa-square-plus text-luxury-gold"></i><span class="truncate">'+escapeHtml(p.isSet?'SET · '+p.itemName:p.code+' · '+p.itemName)+'</span></button>').join('')||
         '<p class="p-3 text-xs text-luxury-muted">No additional matching products.</p>');
     results.querySelectorAll('[data-sp-add]').forEach(el=>el.addEventListener('click',()=>{
       if(chosen.size>=300){notify('Maximum 300 items per campaign.','error');return;}
@@ -953,7 +953,7 @@
     if(name.length<2||name.length>120||badge.length>40){notify('Enter a campaign name and a badge of at most 40 characters.','error');return;}
     if(!start||!end||end<start){notify('Choose valid start and end dates.','error');return;}
     if(pct!=null&&(!Number.isFinite(pct)||pct<0||pct>100)){notify('Discount must be between 0 and 100%.','error');return;}
-    if(!chosen.size){notify('Select at least one product.','error');return;}
+    if(!chosen.size){notify('Select at least one product or set.','error');return;}
     const items=[...chosen.values()].map(item=>({code:codeOf(item.code),promo_price:item.promo_price==null?null:Number(item.promo_price)}));
     if(items.some(i=>i.promo_price!=null&&(!Number.isFinite(i.promo_price)||i.promo_price<0))){
       notify('Promotional prices cannot be negative.','error');return;
