@@ -41,7 +41,15 @@ const update=Number(field('update',/\bupdate:\s*(\d+)/));
 const lastUpdated=field('lastUpdated',/\blastUpdated:\s*'(\d{4}-\d{2}-\d{2})'/);
 if(major!==4)throw Error('The major version must stay V4');
 if(date<lastUpdated)throw Error('Release date cannot precede the current version date');
-const nextMonthly=kind==='monthly'?monthly+1:monthly;
+const releaseMonth=Number(date.slice(5,7));
+const sameCalendarMonth=releaseMonth===monthly && date.slice(0,4)===lastUpdated.slice(0,4);
+if(kind==='monthly'&&sameCalendarMonth){
+ throw Error('Monthly release requires a new calendar month');
+}
+if(kind==='update'&&!sameCalendarMonth){
+ throw Error('Calendar month changed: use monthly to reset the update number');
+}
+const nextMonthly=kind==='monthly'?releaseMonth:monthly;
 const nextUpdate=kind==='monthly'?1:update+1;
 const oldTag='V4.'+monthly+'.'+String(update).padStart(2,'0');
 const newTag='V4.'+nextMonthly+'.'+String(nextUpdate).padStart(2,'0');
