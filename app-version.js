@@ -57,12 +57,86 @@
    // Never substitute the visitor's current time for a deployment timestamp.
   }
  }
+ // The JSON manifest is served by the SAME successful GitHub Pages deployment
+ // as the app; unlike the git main branch, pending/failed builds are not visible.
+ const VERSION_CHECK_INTERVAL_MS=5*60*1000;
+ const RELEASE_MANIFEST='./release-version.json';
+ function compareVersions(candidate,current=version){
+  const parse=value=>{
+   const m=/^V(\\d+)\\.(\\d+)\\.(\\d+)$/.exec(String(value||''));
+   return m?m.slice(1).map(Number):null;
+  };
+  const a=parse(candidate),b=parse(current);
+  if(!a||!b)return 0;
+  for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]>b[i]?1:-1;
+  return 0;
+ }
+ function showUpdateAvailable(latest){
+  let banner=document.getElementById('showroom-update-available');
+  if(!banner){
+   banner=document.createElement('aside');
+   banner.id='showroom-update-available';
+   banner.setAttribute('role','status');
+   banner.setAttribute('aria-live','polite');
+   banner.style.cssText='position:fixed;bottom:16px;left:12px;right:12px;max-width:390px;margin-left:auto;z-index:100005;background:#33291c;color:#fff4df;border:2px solid #dfb26c;box-shadow:0 9px 25px #0007;border-radius:14px;padding:12px;font:500 13px/1.45 Arial,sans-serif';
+   banner.innerHTML='<strong style="color:#f9d995;font-size:14px">Update available</strong>'+
+    '<p id="showroom-update-explanation" style="margin:5px 0 10px"></p>'+
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
+    '<button type="button" id="showroom-update-now" style="background:#dfb26c;color:#21170a;border:0;border-radius:8px;padding:9px 13px;font-weight:700;cursor:pointer">Update Now</button>'+
+    '<button type="button" id="showroom-update-later" style="background:transparent;color:#fff4df;border:1px solid #a68c66;border-radius:8px;padding:8px 12px;cursor:pointer">Later</button></div>';
+   document.body.appendChild(banner);
+   banner.querySelector('#showroom-update-later').addEventListener('click',()=>{
+    banner.hidden=true; // Checking again later will re-show if still outdated.
+   });
+   banner.querySelector('#showroom-update-now').addEventListener('click',async()=>{
+    const cartHasItems=(()=>{try{return Array.isArray(cart)&&cart.length>0}catch(_){return false}})();
+    const editing=document.querySelector('#share-modal:not(.hidden),#quotation-workspace:not(.hidden),#manual-interest-modal:not(.hidden)');
+    const warning='A new Showroom version is available. Refreshing can interrupt unsaved work. Save your quotation first, or confirm you want to save a recoverable local draft and update now.';
+    if((cartHasItems||editing)&&!window.confirm(warning))return;
+    // Flush draft synchronously before navigation; never erase the cart or drafts.
+    try{window.ShowroomPhase1?.flushDraft?.()}catch(err){
+     window.alert('Could not save the local draft. Save your work before updating.');
+     return;
+    }
+    try{await navigator.serviceWorker?.getRegistration?.().then(r=>r?.update())}catch(_){}
+    window.location.reload();
+   });
+  }
+  banner.querySelector('#showroom-update-explanation').textContent=
+   'You are using '+version+'. '+latest+' is published. Refresh to load the improvements.';
+  banner.hidden=false;
+ }
+ async function checkForUpdates(){
+  if(typeof navigator!=='undefined'&&navigator.onLine===false)return null;
+  try{
+   const url=new URL(RELEASE_MANIFEST,document.baseURI);
+   url.searchParams.set('check',String(Date.now()));
+   const response=await fetch(url.href,{cache:'no-store',headers:{Accept:'application/json'}});
+   if(!response.ok)return null;
+   const manifest=await response.json();
+   if(typeof manifest?.version!=='string')return null;
+   if(compareVersions(manifest.version,version)>0){
+    showUpdateAvailable(manifest.version);
+    return manifest.version;
+   }
+  }catch(_){ /* Offline or unavailable: no false update warning. */ }
+  return null;
+ }
+ function startVersionMonitor(){
+  checkForUpdates();
+  window.setInterval(checkForUpdates,VERSION_CHECK_INTERVAL_MS);
+  document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden)checkForUpdates();
+  });
+ }
+ window.LImperialVersionChecker=Object.freeze({compareVersions,checkForUpdates});
  function renderAppVersion(){
   const number=document.getElementById('showroom-app-version');
   if(number)number.textContent=version;
   setUpdatedText('Last release '+displayDate);
   document.title="L'Imperial Showroom "+version;
   loadPublishedTime();
+  startVersionMonitor();
  }
  window.LImperialDeploymentMetadata=Object.freeze({
   formatPublishedAt,latestPagesDeployment
