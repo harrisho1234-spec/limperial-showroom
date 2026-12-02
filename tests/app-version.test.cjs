@@ -92,6 +92,17 @@ test('bottom development credit is fixed, slim and does not reserve a second des
  assert.match(css,/@media print/);
 });
 
+test('Price Reference button is legible against header in desktop and mobile',()=>{
+ const css=read('unified-price-reference.css');
+ const html=read('index.html');
+ assert.ok(html.includes('unified-price-reference.css?v=20261202-high-contrast1'));
+ assert.ok(css.includes('#main-app > header #unified-price-reference-button'));
+ assert.ok(css.includes('background: #e7b95f !important'));
+ assert.ok(css.includes('color: #201708 !important'));
+ assert.ok(css.includes('opacity: 1 !important'));
+ assert.match(css, /@media\\(max-width:600px\\)/);
+});
+
 test('V4 remains fixed and offline asset versions match the central release',()=>{
  const meta=releaseMetadata();
  const source=read('app-version.js');
