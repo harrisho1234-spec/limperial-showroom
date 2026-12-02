@@ -52,7 +52,7 @@
    const run=latestPagesDeployment(result?.workflow_runs);
    if(!run)return;
    const formatted=formatPublishedAt(run.updated_at);
-   if(formatted)setUpdatedText('Published '+formatted+' (ICT)');
+   if(formatted)setUpdatedText('Updated '+formatted+' (ICT)');
   }catch(error){
    // Never substitute the visitor's current time for a deployment timestamp.
   }
