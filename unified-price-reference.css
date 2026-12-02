@@ -5,3 +5,48 @@
 .unified-price-brand.is-selected{background:#dfb26c;color:#151515;font-weight:700}
 #da-price-reference-button,#asfour-price-reference-button{display:none!important}
 @media(max-width:600px){.unified-price-brands{padding:10px 14px}.unified-price-brand{flex:1;text-align:center}}
+
+/* Primary Showroom navigation: Price Reference must read clearly on dark chrome.
+   The generated button inherits .da-ref-trigger; override it explicitly here. */
+#main-app > header #unified-price-reference-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 13px;
+  border: 1px solid #f4d28b !important;
+  border-radius: 999px;
+  background: #e7b95f !important;
+  color: #201708 !important;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .015em;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.24) inset, 0 2px 7px rgba(0,0,0,.22);
+}
+#main-app > header #unified-price-reference-button span,
+#main-app > header #unified-price-reference-button i {
+  color: #201708 !important;
+  opacity: 1 !important;
+  font-weight: 800;
+}
+#main-app > header #unified-price-reference-button:hover,
+#main-app > header #unified-price-reference-button:focus-visible {
+  background: #f5cd78 !important;
+  color: #161109 !important;
+  border-color: #ffe3a8 !important;
+  box-shadow: 0 0 0 2px rgba(255,221,150,.25), 0 3px 10px rgba(0,0,0,.28);
+}
+#main-app > header #unified-price-reference-button:focus-visible {
+  outline: 2px solid #fff1d0 !important;
+  outline-offset: 2px;
+}
+@media(max-width:600px) {
+  #main-app > header #unified-price-reference-button {
+    min-height: 32px;
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+}
