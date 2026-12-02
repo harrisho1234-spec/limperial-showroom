@@ -1,0 +1,27 @@
+name: Seasonal Promotions and Saved Sets tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'seasonal-core.js'
+      - 'seasonal-promotions.js'
+      - 'index.html'
+      - 'tests/seasonal.test.cjs'
+      - '.github/workflows/seasonal-sets-tests.yml'
+  pull_request:
+    paths:
+      - 'seasonal-core.js'
+      - 'seasonal-promotions.js'
+      - 'index.html'
+      - 'tests/seasonal.test.cjs'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check seasonal-core.js
+      - run: node --check seasonal-promotions.js
+      - run: node --test tests/seasonal.test.cjs
