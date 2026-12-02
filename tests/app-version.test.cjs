@@ -100,7 +100,7 @@ test('Price Reference button is legible against header in desktop and mobile',()
  assert.ok(css.includes('background: #e7b95f !important'));
  assert.ok(css.includes('color: #201708 !important'));
  assert.ok(css.includes('opacity: 1 !important'));
- assert.match(css, /@media\\(max-width:600px\\)/);
+ assert.ok(css.includes('@media(max-width:600px)'));
 });
 
 test('V4 remains fixed and offline asset versions match the central release',()=>{
