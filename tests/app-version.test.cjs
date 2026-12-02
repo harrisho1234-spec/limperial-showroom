@@ -99,11 +99,17 @@ test('update and monthly release previews increment correctly without modifying 
  const meta=releaseMetadata();
  const watched=['app-version.js','index.html','sw.js'];
  const originals=watched.map(read);
- const date=meta.lastUpdated>='2026-11-08'?meta.lastUpdated:'2026-11-08';
- const run=kind=>execFileSync(process.execPath,['scripts/bump-app-version.cjs',kind,'--date',date,'--dry-run'],{cwd:root,encoding:'utf8'});
+ const date=meta.lastUpdated;
+ const nextCalendarMonth=new Date(date+'T12:00:00Z');
+ nextCalendarMonth.setUTCMonth(nextCalendarMonth.getUTCMonth()+1,1);
+ const followingDate=nextCalendarMonth.toISOString().slice(0,10);
+ const nextMonth=Number(followingDate.slice(5,7));
+ const run=(kind,releaseDate)=>execFileSync(process.execPath,
+  ['scripts/bump-app-version.cjs',kind,'--date',releaseDate,'--dry-run'],
+  {cwd:root,encoding:'utf8'});
  const nextUpdate='V4.'+meta.monthly+'.'+String(meta.update+1).padStart(2,'0');
- const nextMonthly='V4.'+(meta.monthly+1)+'.01';
- assert.ok(run('update').includes(meta.version+' → '+nextUpdate+' | Last updated '+date+' | dry run'));
- assert.ok(run('monthly').includes(meta.version+' → '+nextMonthly+' | Last updated '+date+' | dry run'));
+ const nextMonthly='V4.'+nextMonth+'.01';
+ assert.ok(run('update',date).includes(meta.version+' → '+nextUpdate+' | Last updated '+date+' | dry run'));
+ assert.ok(run('monthly',followingDate).includes(meta.version+' → '+nextMonthly+' | Last updated '+followingDate+' | dry run'));
  assert.deepEqual(watched.map(read),originals,'dry run never writes app files');
 });
