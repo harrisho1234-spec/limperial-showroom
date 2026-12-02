@@ -28,7 +28,7 @@
     return result;
   }
   function project(product, match) {
-    if (!product || product.isSet || !match) return product;
+    if (!product || !match) return product;
     const result = {...product};
     const base = Number(product.actualSalesPrice ?? product.price);
     const fixed = match.item.promo_price == null || match.item.promo_price === '' ? null : Number(match.item.promo_price);
@@ -38,6 +38,9 @@
     if (target !== null && Number.isFinite(target) && base >= 0) {
       target = Math.round((target + Number.EPSILON) * 100) / 100;
       result.price = target;
+      // Reusable sets are a single priced offer whose component quantities stay unchanged.
+      // Set price must be updated too because catalog cards and cart entry use setPrice.
+      if(product.isSet){result.setPrice=target;result.salesPrice=target;}
       result.margin = Math.round((target - Number(product.costing || 0)) * 100) / 100;
       // Numeric price is authoritative; badge text is never parsed as a discount.
       result.promotion = 'SPECIAL PRICE';
@@ -53,9 +56,9 @@
     if (!validDate(payload.start_date) || !validDate(payload.end_date) || payload.end_date < payload.start_date) return 'Choose valid start and end dates.';
     if (payload.discount_percent !== null && (!Number.isFinite(payload.discount_percent) || payload.discount_percent < 0 || payload.discount_percent > 100)) return 'Discount must be between 0 and 100%.';
     if (payload.theme_preset && !themeKeys.includes(payload.theme_preset)) return 'Choose a valid seasonal background theme.';
-    if (!payload.items.length || payload.items.length > 300) return 'Select between 1 and 300 products.';
+    if (!payload.items.length || payload.items.length > 300) return 'Select between 1 and 300 products or sets.';
     for (const item of payload.items) {
-      const product = products.find(p => !p.isSet && code(p.code) === code(item.code));
+      const product = products.find(p => code(p.code) === code(item.code));
       if (item.promo_price !== null && (!Number.isFinite(item.promo_price) || item.promo_price < 0 || (product && item.promo_price > Number(product.actualSalesPrice ?? product.price)))) return 'Promo prices must be non-negative and cannot exceed the product’s actual sales price.';
     }
     return '';
