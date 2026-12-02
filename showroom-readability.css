@@ -203,3 +203,21 @@ body.theme-dark {
 @media (max-width: 480px) {
   #main-app > header #showroom-version-indicator {font-size: 10.5px !important;}
 }
+
+/* Showroom development history — subtle but readable in both themes. */
+#main-app #showroom-development-footer {
+  background: var(--sr-chrome-control, #1e293b);
+  color: #f2e4ce !important;
+  border-top: 1px solid var(--sr-chrome-line, rgba(223,178,108,.27));
+  font-weight: 500;
+}
+#main-app > header #showroom-release-year {
+  color: #f0d8ac !important;
+  opacity: 1 !important;
+}
+@media (min-width: 1024px) {
+  #main-app > main {
+    /* Reserve space for the development footer in the fixed-height desktop layout. */
+    height: calc(100vh - 90px) !important;
+  }
+}
