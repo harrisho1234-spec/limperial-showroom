@@ -95,6 +95,8 @@ self.addEventListener('fetch', (event) => {
   // Never cache authenticated or time-sensitive campaign responses.
   const sensitiveUrl = new URL(request.url);
   if (sensitiveUrl.hostname.endsWith('.supabase.co')) return;
+  // Version checks must never be answered from a PWA cache.
+  if (sensitiveUrl.origin === self.location.origin && sensitiveUrl.pathname.endsWith('/release-version.json')) return;
   // Never save personal sessions, Google Sheets data, or old public price feeds
   // in PWA caches. Offline sensitive-price access is deliberately disabled.
   if (sensitiveUrl.hostname.includes('google.com') ||
