@@ -78,13 +78,13 @@
     else{pill.textContent='Draft protection · 7 days';pill.dataset.status='idle';}
   }
   function persistDraft(){
-    if(!ready||suppress||!dirty)return;
+    if(!ready||suppress||!dirty)return true;
     clearTimeout(saveTimer); saveTimer=null;
     let data;
-    try{data=snapshot()}catch(e){console.warn('[Showroom] Snapshot error',e);return;}
+    try{data=snapshot()}catch(e){console.warn('[Showroom] Snapshot error',e);return false;}
     if(!data){ // Clearing an empty unsaved cart should not resurrect it.
       const remaining=draftList().filter(d=>d.id!==liveDraftId);
-      putDrafts(remaining);dirty=false;liveDraftId='';updateDraftBadge();return;
+      const saved=putDrafts(remaining);if(saved){dirty=false;liveDraftId='';updateDraftBadge();}return saved;
     }
     if(!liveDraftId)liveDraftId='draft-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
     const entries=draftList().filter(d=>d.id!==liveDraftId);
@@ -92,10 +92,12 @@
     if(putDrafts(entries)){
       dirty=false;
       updateDraftBadge();
+      return true;
     }else if(!backupWarningShown){
       backupWarningShown=true;
       showNotification('This device could not store the draft. Please save the quotation manually.', 'error');
     }
+    return false;
   }
   function scheduleDraft(){
     if(!ready||suppress)return;
@@ -104,7 +106,7 @@
     saveTimer=setTimeout(persistDraft,750);
     updateDraftBadge();
   }
-  function flushDraft(){if(saveTimer)clearTimeout(saveTimer);persistDraft();}
+  function flushDraft(){if(saveTimer)clearTimeout(saveTimer);return persistDraft();}
   function savedSuccessfully(){
     clearTimeout(saveTimer);
     dirty=false;
@@ -538,7 +540,7 @@
     setTimeout(offerRecovery,1100);
   }
   window.ShowroomPhase1=Object.freeze({
-    init,scheduleDraft,savedSuccessfully,willLoadSaved,loadedSaved,
+    init,scheduleDraft,flushDraft,savedSuccessfully,willLoadSaved,loadedSaved,
     decorateProductCard,recordViewed,compareRevisions,
     showPresentation:presentation,showDraftRecovery:manageDrafts
   });
