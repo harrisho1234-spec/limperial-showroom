@@ -76,8 +76,8 @@ test('December release version and historical development footer',()=>{
  assert.match(page,/id="showroom-release-year"/);
  assert.match(page,/id="showroom-development-footer"/);
  assert.match(page,/Development started 21 July 2026/);
- assert.match(page,/showroom-readability\\.css\\?v=20261202-year-footer1/);
- assert.match(sw,/showroom-readability\\.css\\?v=20261202-year-footer1/);
+ assert.ok(page.includes('showroom-readability.css?v=20261202-year-footer1'));
+ assert.ok(sw.includes('showroom-readability.css?v=20261202-year-footer1'));
  assert.match(css,/#showroom-development-footer/);
 });
 
