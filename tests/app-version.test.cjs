@@ -70,7 +70,7 @@ test('project month 6 in December and historical development footer',()=>{
  const page=read('index.html');
  const css=read('showroom-readability.css');
  const sw=read('sw.js');
- assert.equal(meta.version,'V4.6.05');
+ assert.equal(meta.version,'V4.6.06');
  assert.equal(meta.lastUpdated,'2026-12-02');
  assert.doesNotMatch(page,/id="showroom-release-year"/);
  assert.match(page,/id="showroom-development-footer"/);
@@ -91,12 +91,13 @@ test('V4 remains fixed and offline asset versions match the central release',()=
  assert.ok(sw.includes('./app-version.js?v='+meta.version));
  assert.match(sw,/const CACHE_NAME = 'limperial-v4-app-[^']+'/);
  assert.ok(html.includes('app-version.js?v='+meta.version));
- assert.doesNotMatch(source,/setInterval|Date\.now\(\).*update/);
+ assert.doesNotMatch(source,/Date\\.now\\(\\).*update/);
+ assert.match(source,/VERSION_CHECK_INTERVAL_MS=5\\*60\\*1000/);
 });
 
 test('update and monthly release previews increment correctly without modifying files',()=>{
  const meta=releaseMetadata();
- const watched=['app-version.js','index.html','sw.js'];
+ const watched=['app-version.js','index.html','sw.js','release-version.json'];
  const originals=watched.map(read);
  const date=meta.lastUpdated;
  const nextCalendarMonth=new Date(date+'T12:00:00Z');
@@ -111,7 +112,7 @@ test('update and monthly release previews increment correctly without modifying 
  assert.ok(run('update',date).includes(meta.version+' → '+nextUpdate+' | Last updated '+date+' | dry run'));
  assert.ok(run('monthly',followingDate).includes(meta.version+' → '+nextMonthly+' | Last updated '+followingDate+' | dry run'));
  assert.equal(meta.monthly,6,'July 2026 begins project-month count at one');
- assert.equal(meta.update,5,'December meaningful release iteration is five');
+ assert.equal(meta.update,6,'December meaningful release iteration is six');
  assert.equal(nextMonth,7,'January 2027 continues to month seven, not reset');
  assert.deepEqual(watched.map(read),originals,'dry run never writes app files');
 });
