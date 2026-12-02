@@ -2336,6 +2336,17 @@
 
         function setDocType(type) {
             const previousType = documentType;
+            // Floor grouping is a property of the current quote/order layout,
+            // not a document number. Carry it between Quote and Sales Order.
+            const sharedGrouping = !isRestoringSavedDocumentState &&
+                ['quotation','sales_order'].includes(previousType) &&
+                ['quotation','sales_order'].includes(type)
+                ? {
+                    mode: document.getElementById('doc-group-mode')?.value || 'none',
+                    subtotals: document.getElementById('doc-group-subtotals')?.checked !== false,
+                    noDiscountStyle: document.getElementById('doc-no-discount-style')?.value || 'plain'
+                  }
+                : null;
             if (!isRestoringSavedDocumentState && previousType) captureDocumentFormState(previousType);
 
             documentType = type;
@@ -2402,6 +2413,17 @@
                 if (groupModeSelect) groupModeSelect.value='none';
                 if (groupTotalsToggle) groupTotalsToggle.checked=true;
                 if (noDiscountStyle) noDiscountStyle.value='plain';
+            }
+            // Even if the target tab was visited earlier, carry the latest
+            // grouping choice and subtotal preference. Keep all other document
+            // fields (numbers, customer, deposit) specific to their tab.
+            if (sharedGrouping) {
+                const mode=document.getElementById('doc-group-mode');
+                const totals=document.getElementById('doc-group-subtotals');
+                const style=document.getElementById('doc-no-discount-style');
+                if (mode) mode.value=sharedGrouping.mode;
+                if (totals) totals.checked=sharedGrouping.subtotals;
+                if (style) style.value=sharedGrouping.noDiscountStyle;
             }
             refreshDocumentGroupingUi();
             // State restoration can change the grouping mode after the first
@@ -5988,7 +6010,11 @@
         // document level; existing saved quotation/cart math remains in sync.
         function documentSectionName(row,type=documentType) {
             if (!['quotation','sales_order'].includes(type)) return '';
-            return String(row?.documentSections?.[type]||'').trim().slice(0,100);
+            const sections=row?.documentSections||{};
+            // Older saved quotes stored floor names under only 'quotation'.
+            // Share the name with Sales Order without touching discounts/price.
+            const other=type==='quotation'?'sales_order':'quotation';
+            return String(sections[type] || sections[other] || '').trim().slice(0,100);
         }
         function documentDiscountPct(row,batchPct=0) {
             const line=Math.max(0,Math.min(100,Number(row?.discount)||0));
@@ -6084,7 +6110,10 @@
             const row=findCartLine(lineKey);
             if(!row||!['quotation','sales_order'].includes(documentType))return;
             if(!row.documentSections||typeof row.documentSections!=='object')row.documentSections={};
-            row.documentSections[documentType]=String(value||'').trim().slice(0,100);
+            const label=String(value||'').trim().slice(0,100);
+            // A floor assignment belongs to the item in both documents.
+            row.documentSections.quotation=label;
+            row.documentSections.sales_order=label;
             const bulkButton=Array.from(document.querySelectorAll('.quote-section-discount-bulk'))
                 .find(el=>el.dataset.itemId===String(lineKey));
             if(bulkButton)bulkButton.classList.toggle('hidden',!documentSectionName(row));
