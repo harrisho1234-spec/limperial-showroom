@@ -32,7 +32,10 @@ test('invalid prices never raise prices or fall through into another discount',(
  for(const fixed of [-1,101,Infinity,'invalid']) {
   assert.equal(rules.project(base,match({...campaign,discount_percent:50,items:[{code:'a',promo_price:fixed}]})).price,80);
  }
- assert.equal(rules.project({...base,isSet:true},match(campaign)).price,80);
+ const set={isSet:true,id:'set-uuid-123',code:'set-uuid-123',itemName:'Living room set',price:500,setPrice:500,actualSalesPrice:500,costing:300,
+   setItems:[{itemId:'ch1',quantity:2},{itemId:'table1',quantity:1}]};
+ assert.equal(rules.project(set,match(campaign)).setPrice,500,'unmatched set is only featured at its normal price');
+
 });
 test('overlaps are deterministic, expired campaigns disappear, normalized SKU matches',()=>{
  const newer={...campaign,id:'new',start_date:'2026-10-02',discount_percent:10};
@@ -47,4 +50,37 @@ test('every inline and standalone browser script parses',()=>{
  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
  for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
  for(const file of ['seasonal-core.js','seasonal-promotions.js','promotion-config.js','sw.js']) new vm.Script(fs.readFileSync(require.resolve('../'+file),'utf8'));
+});
+
+test('saved sets can be promoted as one priced item without altering components',()=>{
+ const set={isSet:true,id:'set-uuid-123',code:'set-uuid-123',itemName:'Living room set',price:500,setPrice:500,actualSalesPrice:500,costing:300,
+  setItems:[{itemId:'ch1',quantity:2},{itemId:'table1',quantity:1}]};
+ const promo={...campaign,discount_percent:20,items:[{code:'SET-UUID-123',promo_price:null}]};
+ const selected=rules.index([promo],'2026-10-10').get('SET-UUID-123');
+ const result=rules.project(set,selected);
+ assert.equal(result.isSet,true);
+ assert.equal(result.setPrice,400);
+ assert.equal(result.price,400);
+ assert.equal(result.actualSalesPrice,500);
+ assert.equal(result.setItems[0].quantity,2);
+ assert.equal(result.setItems[1].quantity,1);
+ assert.equal(set.setPrice,500);
+ assert.equal(set.setItems[0].quantity,2);
+ assert.equal(rules.validate(promo,[set]),'');
+ assert.ok(rules.validate({...promo,items:[{code:'SET-UUID-123',promo_price:501}]},[set]));
+ const fixed={...promo,items:[{code:'SET-UUID-123',promo_price:350}]};
+ assert.equal(rules.project(set,{campaign:fixed,item:fixed.items[0]}).setPrice,350);
+ const feature={...promo,discount_percent:null};
+ assert.equal(rules.project(set,{campaign:feature,item:feature.items[0]}).setPrice,500);
+});
+test('seasonal picker and public banner allow saved sets and preserve cart components',()=>{
+ const campaignUI=fs.readFileSync(require.resolve('../seasonal-promotions.js'),'utf8');
+ const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+ assert.ok(campaignUI.includes('Select Products & Sets'));
+ assert.ok(campaignUI.includes('Add Products & Sets'));
+ assert.ok(campaignUI.includes("rawProducts().filter(p=>p.code&&!chosen.has(codeOf(p.code))"));
+ assert.ok(campaignUI.includes("rawProducts().filter(p=>matches.has(codeOf(p.code))).map(view)"));
+ assert.ok(campaignUI.includes("line.type==='set' ? String(line.setId||line.id)"));
+ assert.ok(html.includes('setEntry.setPrice = Number(productObj.setPrice ?? productObj.price)'));
+ assert.ok(html.includes('items: componentItems,'));
 });
