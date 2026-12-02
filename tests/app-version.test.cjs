@@ -26,7 +26,7 @@ test('header displays latest successful Pages deployment date and time in Cambod
  const meta=releaseMetadata();
  assert.match(page,/<header[\s\S]*id="showroom-version-indicator"[\s\S]*<\/header>/);
  assert.ok(page.includes('app-version.js?v='+meta.version));
- const dom=new JSDOM('<html><head><title>Limperial V4</title></head><body><div id="showroom-version-indicator"><span id="showroom-release-year"></span><span id="showroom-app-version"></span><span id="showroom-last-updated"></span></div></body></html>',{
+ const dom=new JSDOM('<html><head><title>Limperial V4</title></head><body><div id="showroom-version-indicator"><span id="showroom-app-version"></span><span id="showroom-last-updated"></span></div></body></html>',{
   url:'https://showroom.test/',runScripts:'outside-only'
  });
  try{
@@ -46,7 +46,6 @@ test('header displays latest successful Pages deployment date and time in Cambod
   assert.equal(v.lastUpdated,meta.lastUpdated);
   assert.match(requested,/actions\/runs\?status=success/);
   assert.equal(dom.window.document.getElementById('showroom-app-version').textContent,meta.version);
-  assert.equal(dom.window.document.getElementById('showroom-release-year').textContent,meta.lastUpdated.slice(0,4));
   assert.equal(dom.window.document.getElementById('showroom-last-updated').textContent,
    'Published 01 Dec 2026, 3:45 pm (ICT)');
   assert.ok(dom.window.document.title.includes(meta.version));
@@ -73,7 +72,7 @@ test('project month 6 in December and historical development footer',()=>{
  const sw=read('sw.js');
  assert.equal(meta.version,'V4.6.05');
  assert.equal(meta.lastUpdated,'2026-12-02');
- assert.match(page,/id="showroom-release-year"/);
+ assert.doesNotMatch(page,/id="showroom-release-year"/);
  assert.match(page,/id="showroom-development-footer"/);
  assert.match(page,/Development started 21 July 2026/);
  assert.ok(page.includes('showroom-readability.css?v=20261202-year-footer1'));
