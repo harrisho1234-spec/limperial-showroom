@@ -94,7 +94,13 @@
     const warning='A new Showroom version is available. Refreshing can interrupt unsaved work. Save your quotation first, or confirm you want to save a recoverable local draft and update now.';
     if((cartHasItems||editing)&&!window.confirm(warning))return;
     // Flush draft synchronously before navigation; never erase the cart or drafts.
-    try{window.ShowroomPhase1?.flushDraft?.()}catch(err){
+    try{
+     const saved=window.ShowroomPhase1?.flushDraft?.();
+     if(saved===false || ((cartHasItems||editing) && !window.ShowroomPhase1?.flushDraft)){
+      window.alert('Could not safely save a local draft. Save your quotation before updating.');
+      return;
+     }
+    }catch(err){
      window.alert('Could not save the local draft. Save your work before updating.');
      return;
     }
