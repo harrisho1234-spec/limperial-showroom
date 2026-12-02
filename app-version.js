@@ -63,7 +63,7 @@
  const RELEASE_MANIFEST='./release-version.json';
  function compareVersions(candidate,current=version){
   const parse=value=>{
-   const m=/^V(\\d+)\\.(\\d+)\\.(\\d+)$/.exec(String(value||''));
+   const m=/^V(\d+)\.(\d+)\.(\d+)$/.exec(String(value||''));
    return m?m.slice(1).map(Number):null;
   };
   const a=parse(candidate),b=parse(current);
