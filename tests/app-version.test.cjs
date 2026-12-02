@@ -80,6 +80,18 @@ test('project month 6 in December and historical development footer',()=>{
  assert.match(css,/#showroom-development-footer/);
 });
 
+test('bottom development credit is fixed, slim and does not reserve a second desktop row',()=>{
+ const css=read('showroom-readability.css');
+ const html=read('index.html');
+ assert.match(html,/id="showroom-development-footer"/);
+ assert.ok(css.includes('position: fixed;'));
+ assert.ok(css.includes('height: calc(20px + env(safe-area-inset-bottom, 0px))'));
+ assert.ok(css.includes('padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px))'));
+ assert.ok(css.includes('height: auto !important;'));
+ assert.doesNotMatch(css,/height: calc\\(100vh - 90px\\)/);
+ assert.match(css,/@media print/);
+});
+
 test('V4 remains fixed and offline asset versions match the central release',()=>{
  const meta=releaseMetadata();
  const source=read('app-version.js');
