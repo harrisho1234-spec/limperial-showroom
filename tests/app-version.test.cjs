@@ -47,7 +47,7 @@ test('header displays latest successful Pages deployment date and time in Cambod
   assert.match(requested,/actions\/runs\?status=success/);
   assert.equal(dom.window.document.getElementById('showroom-app-version').textContent,meta.version);
   assert.equal(dom.window.document.getElementById('showroom-last-updated').textContent,
-   'Published 01 Dec 2026, 3:45 pm (ICT)');
+   'Updated 01 Dec 2026, 3:45 pm (ICT)');
   assert.ok(dom.window.document.title.includes(meta.version));
  }finally{dom.window.close()}
 });
