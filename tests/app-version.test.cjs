@@ -66,12 +66,12 @@ test('fallback never fabricates publish time from the visitor clock',async()=>{
  }finally{dom.window.close()}
 });
 
-test('December release version and historical development footer',()=>{
+test('project month 6 in December and historical development footer',()=>{
  const meta=releaseMetadata();
  const page=read('index.html');
  const css=read('showroom-readability.css');
  const sw=read('sw.js');
- assert.equal(meta.version,'V4.12.01');
+ assert.equal(meta.version,'V4.6.01');
  assert.equal(meta.lastUpdated,'2026-12-02');
  assert.match(page,/id="showroom-release-year"/);
  assert.match(page,/id="showroom-development-footer"/);
@@ -87,7 +87,7 @@ test('V4 remains fixed and offline asset versions match the central release',()=
  const sw=read('sw.js');
  const html=read('index.html');
  assert.equal(meta.major,4);
- assert.ok(meta.monthly>=10&&meta.update>=1);
+ assert.ok(meta.monthly>=1&&meta.update>=1);
  assert.match(meta.lastUpdated,/^\d{4}-\d{2}-\d{2}$/);
  assert.ok(sw.includes('./app-version.js?v='+meta.version));
  assert.match(sw,/const CACHE_NAME = 'limperial-v4-app-[^']+'/);
@@ -103,7 +103,7 @@ test('update and monthly release previews increment correctly without modifying 
  const nextCalendarMonth=new Date(date+'T12:00:00Z');
  nextCalendarMonth.setUTCMonth(nextCalendarMonth.getUTCMonth()+1,1);
  const followingDate=nextCalendarMonth.toISOString().slice(0,10);
- const nextMonth=Number(followingDate.slice(5,7));
+ const nextMonth=meta.monthly+1;
  const run=(kind,releaseDate)=>execFileSync(process.execPath,
   ['scripts/bump-app-version.cjs',kind,'--date',releaseDate,'--dry-run'],
   {cwd:root,encoding:'utf8'});
@@ -111,5 +111,7 @@ test('update and monthly release previews increment correctly without modifying 
  const nextMonthly='V4.'+nextMonth+'.01';
  assert.ok(run('update',date).includes(meta.version+' → '+nextUpdate+' | Last updated '+date+' | dry run'));
  assert.ok(run('monthly',followingDate).includes(meta.version+' → '+nextMonthly+' | Last updated '+followingDate+' | dry run'));
+ assert.equal(meta.monthly,6,'July 2026 begins project-month count at one');
+ assert.equal(nextMonth,7,'January 2027 continues to month seven, not reset');
  assert.deepEqual(watched.map(read),originals,'dry run never writes app files');
 });
