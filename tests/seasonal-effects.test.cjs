@@ -21,7 +21,7 @@ async function setup(options={}) {
  Object.defineProperty(w.document,'hidden',{value:false,writable:true});
  w.LImperialShowroomAuth={allowed:options.allowed!==false};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
- const client={auth:{onAuthStateChange(){}},rpc:async()=>({data:state.role}),from(table){
+ const client={auth:{onAuthStateChange(){}},rpc:()=>({then(resolve,reject){return Promise.resolve(state.roleFail?{error:true}:{data:state.role}).then(resolve,reject);}}),from(table){
   if(table==='showroom_effect_schedules'){
    let payload,revision,id,action;
    const q={select(){return q;},order:async()=>state.fail?{error:true}:{data:state.schedules.map(x=>({...x}))},eq(k,v){if(k==='revision')revision=v;if(k==='id')id=v;return q;},insert(p){payload=p;action='create';return q;},update(p){payload=p;action='update';return q;},delete(){action='delete';return q;},async single(){
@@ -169,4 +169,10 @@ test('scheduler SQL enforces CRUD roles, constraints, protected metadata and rev
   for(const assignment of ["effect='invalid'","audience='public'",'duration=10','priority=101',"end_date='2020-01-01'",'revision=999',"id=gen_random_uuid()",'updated_at=now()'])await assert.rejects(()=>db.exec('update public.showroom_effect_schedules set '+assignment));
   assert.equal((await db.query('select revision from public.showroom_effect_settings')).rows[0].revision,1);
  }finally{await db.close();}
+});
+
+test('failed role lookup still loads all-staff schedules without granting management access',async()=>{
+ const schedule={...initial,start_date:'2000-01-01',end_date:'9999-12-31'};
+ const t=await setup({roleFail:true,row:{...defaults,revision:1},schedules:[schedule]});
+ try{assert.ok(t.w.document.getElementById('seasonal-effects-layer'));await t.w.SeasonalEffects.setManagement(true);assert.equal(t.w.document.getElementById('seasonal-effects-manage-button').hidden,true);}finally{t.close();}
 });

@@ -28,7 +28,7 @@
   async function refresh(){
     const generation=epoch;
     try {
-      const [result,roleResult]=await Promise.all([client.from(TABLE).select('*').order('id'),client.rpc('current_app_role').catch(()=>({error:true}))]);
+      const [result,roleResult]=await Promise.all([client.from(TABLE).select('*').order('id'),Promise.resolve(client.rpc('current_app_role')).catch(()=>({error:true}))]);
       if(generation!==epoch)return;
       role=roleResult.error?null:roleResult.data;
       if(result.error || !Array.isArray(result.data))throw Error('Unavailable');
