@@ -22,20 +22,22 @@
     return 'none';
   }
   if (typeof module !== 'undefined' && module.exports) {module.exports={defaults,normalize,effectFor};return;}
-  let client, settings, loaded=false, management=false, roleAllowed=false, authEpoch=0;
-  let layer=null, stopTimer=null, played=false, loading=false, runningKey='', dialog, opener;
+  let client, settings, loaded=false, management=false, roleAllowed=false, authEpoch=0, dataEpoch=0;
+  let layer=null, stopTimer=null, played=false, loading=null, runningKey='', dialog, opener;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const $ = id=>document.getElementById(id);
   function stop() {clearTimeout(stopTimer);stopTimer=null;layer?.remove();layer=null;runningKey='';}
   function hasPlayed() {try{return played || sessionStorage.getItem(SESSION_KEY)==='1';}catch{return played;}}
   function remember() {played=true;try{sessionStorage.setItem(SESSION_KEY,'1');}catch{/* Memory fallback for restricted storage. */}}
   function reconcile() {
-    const effect=loaded ? effectFor(settings) : 'none';
+    const chosen=window.SeasonalScheduler?.selected();
+    const duration=settings?.automatic ? chosen?.duration : settings?.duration;
+    const effect=loaded && settings.enabled ? (settings.automatic ? chosen?.effect || 'none' : settings.effect) : 'none';
     if (!loaded || !window.LImperialShowroomAuth?.allowed || motion.matches || document.hidden || effect==='none') {stop();return;}
-    const key=effect+':'+settings.duration;
+    const key=effect+':'+duration+':'+(chosen?.id || 'manual');
     if (layer && runningKey===key) return;
     stop();
-    if (settings.duration!==0 && hasPlayed()) return;
+    if (duration!==0 && hasPlayed()) return;
     layer=document.createElement('div');layer.id='seasonal-effects-layer';layer.dataset.effect=effect;
     layer.setAttribute('aria-hidden','true');
     for(let i=0;i<24;i++) {
@@ -44,23 +46,29 @@
       layer.appendChild(particle);
     }
     document.body.appendChild(layer);runningKey=key;remember();
-    if(settings.duration!==0)stopTimer=setTimeout(stop,settings.duration*1000);
+    if(duration!==0)stopTimer=setTimeout(stop,duration*1000);
   }
   async function refresh() {
-    if(!client || loading)return;
-    loading=true;
-    try {
-      const result=await client.from(TABLE).select('*').eq('id','default').single();
-      if(result.error || !result.data)throw Error('Shared effects settings are unavailable.');
-      settings=normalize(result.data);loaded=true;reconcile();
-    } catch { /* Fail closed on first load; a failed refresh preserves last verified settings. */ }
-    finally {loading=false;}
+    if(!client)return;
+    if(loading){await loading;return refresh();}
+    const epoch=dataEpoch;
+    loading=(async()=>{
+      try {
+        const result=await client.from(TABLE).select('*').eq('id','default').single();
+        if(epoch!==dataEpoch)return;
+        if(result.error || !result.data)throw Error('Shared effects settings are unavailable.');
+        await window.SeasonalScheduler?.refresh();
+        if(epoch!==dataEpoch)return;
+        settings=normalize(result.data);loaded=true;reconcile();
+      }catch{if(epoch===dataEpoch){loaded=false;window.SeasonalScheduler?.clear();stop();}}
+    })();
+    try{await loading;}finally{loading=null;}
   }
   async function canEdit() {
     if(!management || !client)return false;
     try {
       const {data,error}=await client.rpc('current_app_role');
-      return !error && ['admin','super_admin'].includes(data);
+      return management && !error && ['admin','super_admin'].includes(data);
     } catch {return false;}
   }
   async function setManagement(on) {
@@ -75,13 +83,14 @@
   async function open() {
     if(!await canEdit())return;
     await refresh();
+    if(!await canEdit())return;
     opener=document.activeElement;
     $('se-status').textContent=loaded?'':'Shared settings could not be loaded. Close and retry.';
     const value=settings || defaults;
     $('se-enabled').checked=value.enabled;$('se-auto').checked=value.automatic;
     $('se-effect').value=value.effect;$('se-duration').value=String(value.duration);
     $('se-effect').disabled=value.automatic;$('se-save').disabled=!loaded;
-    dialog.dataset.revision=String(value.revision);dialog.showModal();
+    dialog.dataset.revision=String(value.revision);window.SeasonalScheduler?.open();dialog.showModal();
   }
   async function save(event) {
     event.preventDefault();const button=$('se-save');button.disabled=true;
@@ -105,15 +114,15 @@
       button.className='rounded-xl border border-luxury-gold/30 px-3 py-2 text-xs font-bold text-luxury-gold';button.textContent='Seasonal Effects';button.addEventListener('click',open);actions.appendChild(button);
     }
     dialog=document.createElement('dialog');dialog.id='seasonal-effects-dialog';dialog.setAttribute('aria-labelledby','se-title');
-    dialog.innerHTML='<form id="se-form"><h2 id="se-title">Seasonal Effects</h2><p>Shared opening animation for all staff. Reduced-motion devices never animate.</p><label><input type="checkbox" id="se-enabled"> Enable seasonal effects</label><label><input type="checkbox" id="se-auto"> Automatic seasonal schedule</label><p>December 1–31: snow · January 1–3: golden particles · April 13–16: flower petals. Other dates: none. Cambodia time.</p><label for="se-effect">Manual effect (turn off automatic schedule)</label><select id="se-effect"><option value="snow">Snowfall</option><option value="gold">Golden particles</option><option value="petals">Flower petals</option><option value="none">None</option></select><label for="se-duration">Duration</label><select id="se-duration"><option value="5">5 seconds</option><option value="8">8 seconds</option><option value="15">15 seconds</option><option value="0">Continuous</option></select><p>Timed effects play once per tab session. Continuous effects pause when the app is hidden.</p><p id="se-status" role="status" aria-live="polite"></p><div class="se-actions"><button type="button" id="se-close">Close</button><button type="submit" id="se-save">Save for all staff</button></div></form>';
-    document.body.appendChild(dialog);$('se-close').addEventListener('click',close);$('se-form').addEventListener('submit',save);
+    dialog.innerHTML='<form id="se-form"><h2 id="se-title">Seasonal Effects</h2><p>Shared opening animation for all staff. Reduced-motion devices never animate.</p><label><input type="checkbox" id="se-enabled"> Enable seasonal effects</label><label><input type="checkbox" id="se-auto"> Use scheduled effects</label><p>Scheduled mode uses the list below. No matching schedule means no effect. The global enable switch applies to every schedule.</p><label for="se-effect">Manual effect (turn off scheduled effects)</label><select id="se-effect"><option value="snow">Snowfall</option><option value="gold">Golden particles</option><option value="petals">Flower petals</option><option value="none">None</option></select><label for="se-duration">Manual duration (schedules use their own duration)</label><select id="se-duration"><option value="5">5 seconds</option><option value="8">8 seconds</option><option value="15">15 seconds</option><option value="0">Continuous</option></select><p>Timed effects play once per tab session. Continuous effects pause when the app is hidden.</p><p id="se-status" role="status" aria-live="polite"></p><div class="se-actions"><button type="button" id="se-close">Close</button><button type="submit" id="se-save">Save for all staff</button></div></form>';
+    document.body.appendChild(dialog);window.SeasonalScheduler?.init(client,dialog,canEdit,refresh);$('se-close').addEventListener('click',close);$('se-form').addEventListener('submit',save);
     $('se-auto').addEventListener('change',()=>{$('se-effect').disabled=$('se-auto').checked;});
     document.addEventListener('showroom:employee-authorized',()=>{refresh().then(reconcile);});
-    document.addEventListener('showroom:employee-signed-out',()=>{stop();close();});
+    document.addEventListener('showroom:employee-signed-out',()=>{dataEpoch++;loaded=false;window.SeasonalScheduler?.clear();stop();close();setManagement(false);});
     motion.addEventListener('change',reconcile);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else refresh().then(reconcile);});
     window.addEventListener('online',refresh);window.addEventListener('pagehide',stop);
-    client.auth.onAuthStateChange(()=>{setTimeout(()=>setManagement(management),0);});
+    client.auth.onAuthStateChange(()=>{dataEpoch++;loaded=false;window.SeasonalScheduler?.clear();stop();setTimeout(()=>{setManagement(management);refresh();},0);});
     setInterval(()=>{if(!document.hidden)refresh().then(reconcile);},60000);
     refresh();
   }

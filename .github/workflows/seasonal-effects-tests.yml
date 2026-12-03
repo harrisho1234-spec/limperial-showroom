@@ -1,0 +1,22 @@
+name: Seasonal Effects Scheduler tests
+on:
+  push:
+    branches: [main]
+    paths: ['seasonal-effects*', 'seasonal-scheduler.js', 'database/seasonal-effect*', 'tests/seasonal-effects.test.cjs', '.github/workflows/seasonal-effects-tests.yml']
+  pull_request:
+    paths: ['seasonal-effects*', 'seasonal-scheduler.js', 'database/seasonal-effect*', 'tests/seasonal-effects.test.cjs', '.github/workflows/seasonal-effects-tests.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node --check seasonal-scheduler.js
+      - run: node --check seasonal-effects.js
+      - run: node --test tests/seasonal-effects.test.cjs tests/app-version.test.cjs
