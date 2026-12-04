@@ -111,6 +111,7 @@
     $('se-enabled').checked=value.enabled;$('se-auto').checked=value.automatic;
     $('se-effect').value=value.effect;$('se-duration').value=String(value.duration);
     $('se-effect').disabled=value.automatic;$('se-save').disabled=!loaded;
+    $('se-manual-options').open=!value.automatic;
     dialog.dataset.revision=String(value.revision);window.SeasonalScheduler?.open();dialog.showModal();
   }
   async function save(event) {
@@ -137,9 +138,15 @@
       button.className='rounded-xl border border-luxury-gold/30 px-3 py-2 text-xs font-bold text-luxury-gold';button.textContent='Seasonal Effects';button.addEventListener('click',open);actions.appendChild(button);
     }
     dialog=document.createElement('dialog');dialog.id='seasonal-effects-dialog';dialog.setAttribute('aria-labelledby','se-title');
-    dialog.innerHTML='<form id="se-form"><h2 id="se-title">Seasonal Effects</h2><p>Shared opening animation for all staff. Reduced-motion devices never animate.</p><label><input type="checkbox" id="se-enabled"> Enable seasonal effects</label><label><input type="checkbox" id="se-auto"> Use scheduled effects</label><p>Scheduled mode uses the list below. No matching schedule means no effect. The global enable switch applies to every schedule.</p><label for="se-effect">Manual effect (turn off scheduled effects)</label><select id="se-effect"><option value="snow">Snowfall</option><option value="gold">Golden particles</option><option value="petals">Flower petals</option><option value="none">None</option></select><label for="se-duration">Manual duration (schedules use their own duration)</label><select id="se-duration"><option value="5">5 seconds</option><option value="8">8 seconds</option><option value="15">15 seconds</option><option value="0">Continuous</option></select><p>Timed effects play once per tab session. Continuous effects pause when the app is hidden.</p><p id="se-status" role="status" aria-live="polite"></p><div class="se-actions"><button type="button" id="se-close">Close</button><button type="submit" id="se-save">Save for all staff</button></div></form>';
+    dialog.innerHTML='<div class="se-dialog-heading"><h2 id="se-title">Seasonal Effects</h2><button type="button" id="se-close" aria-label="Close seasonal settings">✕</button></div>'+
+      '<form id="se-form"><label class="ss-checkbox"><input type="checkbox" id="se-enabled"> Enable seasonal effects for staff</label>'+
+      '<label class="ss-checkbox"><input type="checkbox" id="se-auto"> Use schedules automatically</label>'+
+      '<details id="se-manual-options"><summary>Manual effect (optional)</summary><p>Use only when automatic scheduling is off.</p>'+
+      '<label for="se-effect">Effect</label><select id="se-effect"><option value="snow">Snowfall</option><option value="gold">Golden particles</option><option value="petals">Flower petals</option><option value="none">None</option></select>'+
+      '<label for="se-duration">Duration</label><select id="se-duration"><option value="5">5 seconds</option><option value="8">8 seconds</option><option value="15">15 seconds</option><option value="0">Continuous</option></select></details>'+
+      '<p id="se-status" role="status" aria-live="polite"></p><div class="se-actions"><button type="submit" id="se-save">Save settings</button></div></form>';
     document.body.appendChild(dialog);window.SeasonalScheduler?.init(client,dialog,canEdit,refresh);$('se-close').addEventListener('click',close);$('se-form').addEventListener('submit',save);
-    $('se-auto').addEventListener('change',()=>{$('se-effect').disabled=$('se-auto').checked;});
+    $('se-auto').addEventListener('change',()=>{$('se-effect').disabled=$('se-auto').checked;$('se-manual-options').open=!$('se-auto').checked;});
     document.addEventListener('showroom:employee-authorized',()=>{refresh().then(reconcile);});
     document.addEventListener('showroom:employee-signed-out',()=>{dataEpoch++;loaded=false;window.SeasonalScheduler?.clear();stop();close();setManagement(false);});
     motion.addEventListener('change',reconcile);
