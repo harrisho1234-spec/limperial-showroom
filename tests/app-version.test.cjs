@@ -70,7 +70,7 @@ test('project month 6 in December and historical development footer',()=>{
  const page=read('index.html');
  const css=read('showroom-readability.css');
  const sw=read('sw.js');
- assert.equal(meta.version,'V4.6.19');
+ assert.equal(meta.version,'V4.6.20');
  assert.equal(meta.lastUpdated,'2026-12-04');
  assert.doesNotMatch(page,/id="showroom-release-year"/);
  assert.match(page,/id="showroom-development-footer"/);
@@ -135,7 +135,7 @@ test('update and monthly release previews increment correctly without modifying 
  assert.ok(run('update',date).includes(meta.version+' → '+nextUpdate+' | Last updated '+date+' | dry run'));
  assert.ok(run('monthly',followingDate).includes(meta.version+' → '+nextMonthly+' | Last updated '+followingDate+' | dry run'));
  assert.equal(meta.monthly,6,'July 2026 begins project-month count at one');
- assert.equal(meta.update,19,'December meaningful release iteration is nineteen');
+ assert.equal(meta.update,20,'December meaningful release iteration is twenty');
  assert.equal(nextMonth,7,'January 2027 continues to month seven, not reset');
  assert.deepEqual(watched.map(read),originals,'dry run never writes app files');
 });
