@@ -148,9 +148,10 @@ test('scheduler SQL enforces CRUD roles, constraints, protected metadata and rev
   await db.exec("create role anon;create role authenticated;create function public.current_app_role() returns text language sql as $$select current_setting('app.test_role',true)$$;revoke all on function public.current_app_role() from public,anon;grant execute on function public.current_app_role() to authenticated;");
   await db.exec(fs.readFileSync(require.resolve('../database/seasonal-effects.sql'),'utf8'));
   await db.exec(fs.readFileSync(require.resolve('../database/seasonal-effect-schedules.sql'),'utf8'));
+  await db.exec(fs.readFileSync(require.resolve('../database/seasonal-effect-styles-v4.6.19.sql'),'utf8'));
   await db.exec('set role anon');
   const seed=(await db.query('select *,start_date::text as start_date,end_date::text as end_date from public.showroom_effect_schedules')).rows[0];
-  assert.equal(seed.start_date,'2026-12-01');assert.equal(seed.end_date,'2027-01-05');assert.equal(seed.duration,8);assert.equal(seed.audience,'all');assert.equal(seed.enabled,true);
+  assert.equal(seed.start_date,'2026-12-01');assert.equal(seed.end_date,'2027-01-05');assert.equal(seed.duration,8);assert.equal(seed.style,'elegant');assert.equal(seed.audience,'all');assert.equal(seed.enabled,true);
   const insert="insert into public.showroom_effect_schedules(effect,start_date,end_date) values ('gold','2027-01-01','2027-01-10') returning *";
   await assert.rejects(()=>db.query(insert));await assert.rejects(()=>db.exec('delete from public.showroom_effect_schedules'));
   await db.exec('set role authenticated');
@@ -167,7 +168,7 @@ test('scheduler SQL enforces CRUD roles, constraints, protected metadata and rev
    assert.equal((await db.query('delete from public.showroom_effect_schedules where id=$1 and revision=1 returning id',[row.id])).rows.length,0);
    assert.equal((await db.query('delete from public.showroom_effect_schedules where id=$1 and revision=2 returning id',[row.id])).rows.length,1);
   }
-  for(const assignment of ["effect='invalid'","audience='public'",'duration=10','priority=101',"end_date='2020-01-01'",'revision=999',"id=gen_random_uuid()",'updated_at=now()'])await assert.rejects(()=>db.exec('update public.showroom_effect_schedules set '+assignment));
+  for(const assignment of ["effect='invalid'","style='invalid'","audience='public'",'duration=10','priority=101',"end_date='2020-01-01'",'revision=999',"id=gen_random_uuid()",'updated_at=now()'])await assert.rejects(()=>db.exec('update public.showroom_effect_schedules set '+assignment));
   assert.equal((await db.query('select revision from public.showroom_effect_settings')).rows[0].revision,1);
  }finally{await db.close();}
 });
@@ -218,8 +219,8 @@ test('small navigation control is versioned and accessible',()=>{
  const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');
  assert.match(html,/id="showroom-seasonal-effects-toggle"/);
  assert.match(html,/aria-pressed="true"/);
- assert.match(html,/seasonal-effects\.js\?v=V4\.6\.18/);
- assert.ok(sw.includes('./seasonal-effects.js?v=V4.6.18'));
+ assert.match(html,/seasonal-effects\.js\?v=V4\.6\.19/);
+ assert.ok(sw.includes('./seasonal-effects.js?v=V4.6.19'));
  assert.ok(html.indexOf('id="theme-toggle-btn"')<html.indexOf('id="showroom-seasonal-effects-toggle"'));
 });
 
@@ -284,4 +285,44 @@ test('existing manual override is explicitly shown and preserved unless admin ch
   assert.equal(state.row.automatic,true);
   assert.match(el('se-mode-summary').textContent,/Schedules are controlling/);
  }finally{t.close();}
+});
+
+test('new effects and intensities validate while old schedules default to Elegant',()=>{
+ const old={...initial};delete old.style;
+ assert.equal(validSchedule(old),true);
+ for(const effect of ['snow','gold','petals','fireworks','lanterns','none']){
+  for(const style of ['subtle','elegant','festive'])assert.equal(validSchedule({...old,effect,style}),true);
+ }
+ assert.equal(validSchedule({...old,style:'extreme'}),false);
+});
+
+test('scheduler edits render new effect choices and default intensity',async()=>{
+ const t=await setup({schedules:[initial]});
+ try{
+  const {w,state}=t,el=id=>w.document.getElementById(id);
+  await w.SeasonalEffects.setManagement(true);
+  el('seasonal-effects-manage-button').click();await tick();await tick();
+  el('ss-new').click();
+  assert.equal(el('ss-style').value,'elegant');
+  assert.equal(el('ss-effect').querySelectorAll('option').length,6);
+  el('ss-effect').value='lanterns';el('ss-style').value='festive';
+  el('ss-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+  await tick();await tick();
+  assert.equal(state.schedules.at(-1).effect,'lanterns');
+  assert.equal(state.schedules.at(-1).style,'festive');
+ }finally{t.close()}
+});
+
+test('new animations use distinct styles and cap continuous particle work',async()=>{
+ const css=fs.readFileSync(require.resolve('../seasonal-effects.css'),'utf8');
+ for(const effect of ['snow','gold','petals','fireworks','lanterns'])assert.ok(css.includes('[data-effect='+effect+']'));
+ for(const style of ['subtle','elegant','festive']){
+  const t=await setup({row:{...defaults,automatic:true,revision:1},schedules:[{...initial,style,start_date:'2000-01-01',end_date:'9999-12-31',effect:'fireworks',duration:0}]});
+  try{
+   const layer=t.w.document.getElementById('seasonal-effects-layer');
+   assert.equal(layer.dataset.effect,'fireworks');
+   assert.equal(layer.dataset.style,style);
+   assert.ok(layer.children.length<=16);
+  }finally{t.close()}
+ }
 });
