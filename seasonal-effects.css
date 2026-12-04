@@ -20,3 +20,31 @@
 #seasonal-effects-dialog hr{margin:24px 0;border-color:#998558}
 #seasonal-effects-dialog .ss-row{border-bottom:1px solid #998558;padding-bottom:12px}
 #seasonal-effects-dialog .ss-row button{margin-right:8px}
+
+/* Compact management view: show the schedule list first, edit only on demand. */
+#seasonal-effects-dialog{width:min(560px,calc(100vw - 20px));padding:18px 20px;max-height:min(85vh,850px)}
+#seasonal-effects-dialog [hidden]{display:none!important}
+#seasonal-effects-dialog .se-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#seasonal-effects-dialog .se-dialog-heading h2{margin:0}
+#seasonal-effects-dialog .se-dialog-heading button{padding:5px 10px;flex:none}
+#seasonal-effects-dialog h2{font-size:1.1rem;margin:0}
+#seasonal-effects-dialog h3{font-size:1rem;color:#e5c482;margin:0 0 10px}
+#seasonal-effects-dialog p{font-size:.76rem;line-height:1.4;margin:6px 0}
+#seasonal-effects-dialog label{font-size:.84rem;margin:9px 0 4px}
+#seasonal-effects-dialog select,#seasonal-effects-dialog input:not([type=checkbox]){font-size:.85rem;padding:8px}
+#seasonal-effects-dialog button{padding:7px 10px;font-size:.82rem}
+#seasonal-effects-dialog .ss-checkbox{display:flex;gap:8px;align-items:center;margin:10px 0}
+#seasonal-effects-dialog .ss-checkbox input{width:auto}
+#seasonal-effects-dialog details{border:1px solid #766448;border-radius:9px;padding:8px 10px;margin-top:9px}
+#seasonal-effects-dialog details summary{cursor:pointer;font-size:.82rem;color:#e5c482}
+#seasonal-effects-dialog .ss-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#seasonal-effects-dialog #ss-section{margin-top:14px;border-top:1px solid #695738;padding-top:12px}
+#seasonal-effects-dialog .ss-row{padding:10px 0;border-bottom:1px solid #5b5141}
+#seasonal-effects-dialog .ss-row p{font-size:.81rem;color:#f3e8d3}
+#seasonal-effects-dialog .ss-row button{margin:4px 6px 0 0}
+#seasonal-effects-dialog #ss-form{background:#252c34;border:1px solid #7a6343;border-radius:12px;padding:12px;margin-top:12px}
+#seasonal-effects-dialog .ss-date-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#seasonal-effects-dialog .ss-advanced small{display:block;margin-top:6px;color:#beb9b0;font-size:.72rem}
+#seasonal-effects-dialog #ss-status,#seasonal-effects-dialog #se-status{min-height:0;margin-top:8px}
+#seasonal-effects-dialog .se-actions{margin-top:9px}
+@media(max-width:470px){#seasonal-effects-dialog{padding:12px}#seasonal-effects-dialog .ss-date-grid{grid-template-columns:1fr}}
