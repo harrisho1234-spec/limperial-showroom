@@ -6,7 +6,7 @@
     <title>Limperial V4</title>
     <link rel="stylesheet" href="showroom-price-visibility.css?v=V4.11.03">
     <script defer src="showroom-price-visibility.js?v=V4.11.03"></script>
-    <script defer src="app-version.js?v=V4.6.15"></script>
+    <script defer src="app-version.js?v=V4.6.16"></script>
     <link rel="stylesheet" href="deluxe-arte-price-reference.css?v=V4.11.07">
     <script defer src="deluxe-arte-price-reference.js?v=V4.11.26"></script>
     <link rel="stylesheet" href="asfour-price-reference.css?v=V4.11.20">
@@ -346,6 +346,9 @@
 
                     <button onclick="toggleTheme()" class="h-7 w-7 rounded-full border border-luxury-gold/20 bg-luxury-accent/40 hover:bg-luxury-accent/80 text-luxury-gold flex items-center justify-center transition-all duration-200" id="theme-toggle-btn" title="Toggle Theme Layout">
                         <i class="fa-solid fa-moon text-xs" id="theme-icon"></i>
+                    </button>
+                    <button type="button" id="showroom-seasonal-effects-toggle" aria-pressed="true" aria-label="Turn off seasonal animations on this device" title="Seasonal effects: On (this device)" class="h-7 w-7 shrink-0 rounded-full border border-luxury-gold/20 bg-luxury-accent/40 hover:bg-luxury-accent/80 text-luxury-gold flex items-center justify-center transition-colors duration-150" style="min-width:28px;min-height:28px">
+                        <i class="fa-solid fa-snowflake text-xs" aria-hidden="true"></i>
                     </button>
 
                     <button type="button" id="showroom-management-signin" onclick="window.SeasonalPromos?.requestManagementAccess()" class="hidden items-center gap-1 rounded-full border border-luxury-gold/30 px-3 py-1.5 text-[10px] font-bold text-luxury-gold bg-luxury-accent/50" title="Sign in to Showroom Management"> <i class="fa-solid fa-user-shield" aria-hidden="true"></i><span>Management Login</span></button>
@@ -7374,7 +7377,7 @@
     <script src="seasonal-core.js?v=20261202-sets1" defer></script>
     <link rel="stylesheet" href="seasonal-effects.css?v=V4.6.12">
     <script src="seasonal-scheduler.js?v=V4.6.13" defer></script>
-<script src="seasonal-effects.js?v=V4.6.12" defer></script>
+<script src="seasonal-effects.js?v=V4.6.16" defer></script>
     <script src="seasonal-promotions.js?v=20261202-effects1" defer></script>
     <script src="showroom-phase1-core.js?v=20261008-recent3days1" defer></script>
     <script src="showroom-phase1.js?v=20261027-compact-favorites2" defer></script>

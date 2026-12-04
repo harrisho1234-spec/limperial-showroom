@@ -13,7 +13,8 @@ test('Cambodia seasonal boundaries, manual override and off switches',()=>{
  assert.equal(normalize({effect:'<script>',duration:99}).effect,'none');
 });
 async function setup(options={}) {
- const dom=new JSDOM('<div id="showroom-management-actions"></div><button id="catalog">Product</button>',{url:'https://showroom.test',runScripts:'outside-only'}),w=dom.window;
+ const dom=new JSDOM('<div id="showroom-management-actions"></div><button id="catalog">Product</button><button id="showroom-seasonal-effects-toggle" type="button" aria-pressed="true">Snowflake</button>',{url:'https://showroom.test',runScripts:'outside-only'}),w=dom.window;
+ if (options.devicePreference) w.localStorage.setItem('limperial-showroom-device-seasonal-effects',options.devicePreference);
  const state={row:{...defaults,automatic:false,revision:1},role:'admin',fail:false,saves:0,schedules:[],...options};
  const timers=new Map();let next=0;
  w.setInterval=()=>1;w.setTimeout=(fn,ms)=>{const id=++next;timers.set(id,{fn,ms});return id;};w.clearTimeout=id=>timers.delete(id);
@@ -175,4 +176,49 @@ test('failed role lookup still loads all-staff schedules without granting manage
  const schedule={...initial,start_date:'2000-01-01',end_date:'9999-12-31'};
  const t=await setup({roleFail:true,row:{...defaults,revision:1},schedules:[schedule]});
  try{assert.ok(t.w.document.getElementById('seasonal-effects-layer'));await t.w.SeasonalEffects.setManagement(true);assert.equal(t.w.document.getElementById('seasonal-effects-manage-button').hidden,true);}finally{t.close();}
+});
+
+test('staff device toggle defaults on and instantly stops local animation without updating shared settings',async()=>{
+ const t=await setup({role:'sales'});try{
+  const {w,state}=t;
+  const button=w.document.getElementById('showroom-seasonal-effects-toggle');
+  assert.equal(button.getAttribute('aria-pressed'),'true');
+  assert.ok(w.document.getElementById('seasonal-effects-layer'));
+  button.click();
+  assert.equal(button.getAttribute('aria-pressed'),'false');
+  assert.match(button.title,/Off/);
+  assert.equal(w.document.getElementById('seasonal-effects-layer'),null);
+  assert.equal(w.localStorage.getItem('limperial-showroom-device-seasonal-effects'),'off');
+  assert.equal(state.row.enabled,true);
+  assert.equal(state.saves,0);
+  button.click();
+  assert.equal(button.getAttribute('aria-pressed'),'true');
+  assert.equal(w.localStorage.getItem('limperial-showroom-device-seasonal-effects'),'on');
+ }finally{t.close();}
+});
+
+test('saved disabled preference prevents animation on return or refresh and respects global schedule',async()=>{
+ const t=await setup({devicePreference:'off',row:{...defaults,automatic:false,duration:0,revision:1}});try{
+  const {w}=t;
+  const button=w.document.getElementById('showroom-seasonal-effects-toggle');
+  assert.equal(button.getAttribute('aria-pressed'),'false');
+  assert.equal(w.document.getElementById('seasonal-effects-layer'),null);
+  w.document.dispatchEvent(new w.Event('visibilitychange'));
+  await w.SeasonalEffects.refresh();
+  assert.equal(w.document.getElementById('seasonal-effects-layer'),null);
+  button.click();
+  assert.ok(w.document.getElementById('seasonal-effects-layer'));
+  button.click();
+  assert.equal(w.document.getElementById('seasonal-effects-layer'),null);
+ }finally{t.close();}
+});
+
+test('small navigation control is versioned and accessible',()=>{
+ const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+ const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');
+ assert.match(html,/id="showroom-seasonal-effects-toggle"/);
+ assert.match(html,/aria-pressed="true"/);
+ assert.match(html,/seasonal-effects\.js\?v=V4\.6\.16/);
+ assert.ok(sw.includes('./seasonal-effects.js?v=V4.6.16'));
+ assert.ok(html.indexOf('id="theme-toggle-btn"')<html.indexOf('id="showroom-seasonal-effects-toggle"'));
 });

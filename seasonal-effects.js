@@ -3,6 +3,7 @@
   'use strict';
   const TABLE = 'showroom_effect_settings';
   const SESSION_KEY = 'limperial-seasonal-opening-shown';
+  const DEVICE_EFFECTS_KEY = 'limperial-showroom-device-seasonal-effects';
   const defaults = Object.freeze({enabled:true, effect:'snow', duration:8, automatic:true});
   function normalize(row) {
     return {enabled:row?.enabled === true, automatic:row?.automatic === true,
@@ -24,16 +25,36 @@
   if (typeof module !== 'undefined' && module.exports) {module.exports={defaults,normalize,effectFor};return;}
   let client, settings, loaded=false, management=false, roleAllowed=false, authEpoch=0, dataEpoch=0;
   let layer=null, stopTimer=null, played=false, loading=null, runningKey='', dialog, opener;
+  // This choice is local to the device, never written to shared schedules.
+  let deviceEffectsEnabled=true;
+  try { deviceEffectsEnabled=window.localStorage.getItem(DEVICE_EFFECTS_KEY)!=='off'; } catch (_) {}
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const $ = id=>document.getElementById(id);
   function stop() {clearTimeout(stopTimer);stopTimer=null;layer?.remove();layer=null;runningKey='';}
+  function syncDeviceButton() {
+    const button=$('showroom-seasonal-effects-toggle');
+    if(!button)return;
+    button.setAttribute('aria-pressed',String(deviceEffectsEnabled));
+    button.setAttribute('aria-label',deviceEffectsEnabled?'Turn off seasonal animations on this device':'Turn on seasonal animations on this device');
+    button.title=deviceEffectsEnabled?'Seasonal effects: On (this device)':'Seasonal effects: Off (this device)';
+    button.classList.toggle('opacity-50',!deviceEffectsEnabled);
+    button.classList.toggle('text-luxury-muted',!deviceEffectsEnabled);
+    button.classList.toggle('text-luxury-gold',deviceEffectsEnabled);
+  }
+  function setDeviceEffectsEnabled(value) {
+    deviceEffectsEnabled=!!value;
+    try { window.localStorage.setItem(DEVICE_EFFECTS_KEY,deviceEffectsEnabled?'on':'off'); } catch (_) {}
+    syncDeviceButton();
+    if(!deviceEffectsEnabled)stop();
+    else reconcile();
+  }
   function hasPlayed() {try{return played || sessionStorage.getItem(SESSION_KEY)==='1';}catch{return played;}}
   function remember() {played=true;try{sessionStorage.setItem(SESSION_KEY,'1');}catch{/* Memory fallback for restricted storage. */}}
   function reconcile() {
     const chosen=window.SeasonalScheduler?.selected();
     const duration=settings?.automatic ? chosen?.duration : settings?.duration;
     const effect=loaded && settings.enabled ? (settings.automatic ? chosen?.effect || 'none' : settings.effect) : 'none';
-    if (!loaded || !window.LImperialShowroomAuth?.allowed || motion.matches || document.hidden || effect==='none') {stop();return;}
+    if (!deviceEffectsEnabled || !loaded || !window.LImperialShowroomAuth?.allowed || motion.matches || document.hidden || effect==='none') {stop();return;}
     const key=effect+':'+duration+':'+(chosen?.id || 'manual');
     if (layer && runningKey===key) return;
     stop();
@@ -108,6 +129,8 @@
   }
   function init(sharedClient) {
     if(client || !sharedClient)return;client=sharedClient;
+    syncDeviceButton();
+    $('showroom-seasonal-effects-toggle')?.addEventListener('click',()=>setDeviceEffectsEnabled(!deviceEffectsEnabled));
     const actions=$('showroom-management-actions');
     if(actions){
       const button=document.createElement('button');button.id='seasonal-effects-manage-button';button.type='button';button.hidden=true;
@@ -126,5 +149,5 @@
     setInterval(()=>{if(!document.hidden)refresh().then(reconcile);},60000);
     refresh();
   }
-  window.SeasonalEffects={init,setManagement,refresh};
+  window.SeasonalEffects={init,setManagement,refresh,setDeviceEffectsEnabled,get deviceEffectsEnabled(){return deviceEffectsEnabled;}};
 })();
