@@ -48,3 +48,11 @@
 #seasonal-effects-dialog #ss-status,#seasonal-effects-dialog #se-status{min-height:0;margin-top:8px}
 #seasonal-effects-dialog .se-actions{margin-top:9px}
 @media(max-width:470px){#seasonal-effects-dialog{padding:12px}#seasonal-effects-dialog .ss-date-grid{grid-template-columns:1fr}}
+
+/* Simple everyday controls; override stays out of the main workflow. */
+#seasonal-effects-dialog #se-mode-summary{font-size:.78rem;margin:5px 0;color:#d6c5a5}
+#seasonal-effects-dialog #se-mode-summary[data-mode=manual]{color:#f6c875;font-weight:600}
+#seasonal-effects-dialog #se-form>.se-actions{margin-top:4px}
+#seasonal-effects-dialog #se-advanced{margin-top:10px;border:0;border-top:1px solid #695738;border-radius:0;padding:10px 0 0}
+#seasonal-effects-dialog #se-advanced summary{color:#d7c59c;font-size:.76rem}
+#seasonal-effects-dialog #se-advanced p{font-size:.75rem}

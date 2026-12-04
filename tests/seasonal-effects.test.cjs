@@ -218,8 +218,8 @@ test('small navigation control is versioned and accessible',()=>{
  const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');
  assert.match(html,/id="showroom-seasonal-effects-toggle"/);
  assert.match(html,/aria-pressed="true"/);
- assert.match(html,/seasonal-effects\.js\?v=V4\.6\.17/);
- assert.ok(sw.includes('./seasonal-effects.js?v=V4.6.17'));
+ assert.match(html,/seasonal-effects\.js\?v=V4\.6\.18/);
+ assert.ok(sw.includes('./seasonal-effects.js?v=V4.6.18'));
  assert.ok(html.indexOf('id="theme-toggle-btn"')<html.indexOf('id="showroom-seasonal-effects-toggle"'));
 });
 
@@ -233,7 +233,7 @@ test('management opens a concise schedule list and hides editor until New or Edi
   assert.equal(el('ss-form').hidden,true);
   assert.ok(el('ss-list').textContent.includes('Snowfall'));
   assert.ok(!el('ss-list').textContent.includes('Priority'));
-  assert.equal(el('se-manual-options').open,false);
+  assert.equal(el('se-manual-options').hidden,true);
   el('ss-new').click();
   assert.equal(el('ss-form').hidden,false);
   assert.equal(el('ss-priority').value,'0');
@@ -245,4 +245,43 @@ test('management opens a concise schedule list and hides editor until New or Edi
   assert.equal(el('ss-heading').textContent,'Edit schedule');
   assert.ok(el('ss-form').querySelector('details.ss-advanced'));
  }finally{t.close()}
+});
+
+test('simple management screen prioritizes master and schedules, hiding manual override',async()=>{
+ const t=await setup({row:{...defaults,automatic:true,revision:1},schedules:[initial]});
+ try{
+  const {w,state}=t,el=id=>w.document.getElementById(id);
+  await w.SeasonalEffects.setManagement(true);
+  el('seasonal-effects-manage-button').click();await tick();await tick();
+  assert.equal(el('se-advanced').open,false);
+  assert.equal(el('se-manual-options').hidden,true);
+  assert.equal(el('se-auto').checked,true);
+  assert.match(el('se-mode-summary').textContent,/Schedules are controlling/);
+  assert.equal(el('ss-form').hidden,true);
+  assert.match(el('ss-list').textContent,/Snowfall/);
+  assert.equal(state.saves,0);
+ }finally{t.close();}
+});
+
+test('existing manual override is explicitly shown and preserved unless admin changes it',async()=>{
+ const t=await setup({row:{...defaults,automatic:false,effect:'gold',duration:15,revision:1},schedules:[initial]});
+ try{
+  const {w,state}=t,el=id=>w.document.getElementById(id);
+  await w.SeasonalEffects.setManagement(true);
+  el('seasonal-effects-manage-button').click();await tick();await tick();
+  assert.equal(el('se-advanced').open,true);
+  assert.equal(el('se-manual-options').hidden,false);
+  assert.equal(el('se-auto').checked,false);
+  assert.match(el('se-mode-summary').textContent,/Manual override is active/);
+  assert.equal(el('se-effect').value,'gold');
+  assert.equal(state.row.automatic,false);
+  assert.equal(state.saves,0);
+  el('se-auto').checked=true;
+  el('se-auto').dispatchEvent(new w.Event('change'));
+  assert.equal(el('se-manual-options').hidden,true);
+  el('se-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+  await tick();
+  assert.equal(state.row.automatic,true);
+  assert.match(el('se-mode-summary').textContent,/Schedules are controlling/);
+ }finally{t.close();}
 });

@@ -111,7 +111,10 @@
     $('se-enabled').checked=value.enabled;$('se-auto').checked=value.automatic;
     $('se-effect').value=value.effect;$('se-duration').value=String(value.duration);
     $('se-effect').disabled=value.automatic;$('se-save').disabled=!loaded;
-    $('se-manual-options').open=!value.automatic;
+    $('se-manual-options').hidden=value.automatic;
+    $('se-advanced').open=!value.automatic;
+    $('se-mode-summary').textContent=value.automatic?'Schedules are controlling animations.':'Manual override is active — schedules are paused.';
+    $('se-mode-summary').dataset.mode=value.automatic?'scheduled':'manual';
     dialog.dataset.revision=String(value.revision);window.SeasonalScheduler?.open();dialog.showModal();
   }
   async function save(event) {
@@ -124,7 +127,9 @@
       const result=await client.from(TABLE).update(payload).eq('id','default').eq('revision',Number(dialog.dataset.revision)).select('*').single();
       if(result.error || !result.data)throw Error('Not saved. Settings may have changed on another device, or access is unavailable. Close and reopen to reload.');
       settings=normalize(result.data);loaded=true;dialog.dataset.revision=String(settings.revision);
-      reconcile();status.textContent='Saved for all staff. Other open devices refresh within one minute.';
+      reconcile();$('se-mode-summary').textContent=settings.automatic?'Schedules are controlling animations.':'Manual override is active — schedules are paused.';
+      $('se-mode-summary').dataset.mode=settings.automatic?'scheduled':'manual';
+      status.textContent='Saved for all staff. Other open devices refresh within one minute.';
     }catch(error){status.textContent=error.message;}
     finally{button.disabled=false;}
   }
@@ -140,13 +145,19 @@
     dialog=document.createElement('dialog');dialog.id='seasonal-effects-dialog';dialog.setAttribute('aria-labelledby','se-title');
     dialog.innerHTML='<div class="se-dialog-heading"><h2 id="se-title">Seasonal Effects</h2><button type="button" id="se-close" aria-label="Close seasonal settings">✕</button></div>'+
       '<form id="se-form"><label class="ss-checkbox"><input type="checkbox" id="se-enabled"> Enable seasonal effects for staff</label>'+
-      '<label class="ss-checkbox"><input type="checkbox" id="se-auto"> Use schedules automatically</label>'+
-      '<details id="se-manual-options"><summary>Manual effect (optional)</summary><p>Use only when automatic scheduling is off.</p>'+
-      '<label for="se-effect">Effect</label><select id="se-effect"><option value="snow">Snowfall</option><option value="gold">Golden particles</option><option value="petals">Flower petals</option><option value="none">None</option></select>'+
-      '<label for="se-duration">Duration</label><select id="se-duration"><option value="5">5 seconds</option><option value="8">8 seconds</option><option value="15">15 seconds</option><option value="0">Continuous</option></select></details>'+
-      '<p id="se-status" role="status" aria-live="polite"></p><div class="se-actions"><button type="submit" id="se-save">Save settings</button></div></form>';
+      '<p id="se-mode-summary" role="status" aria-live="polite">Schedules are controlling animations.</p>'+
+      '<div class="se-actions"><button type="submit" id="se-save">Save settings</button></div>'+
+      '<p id="se-status" role="status" aria-live="polite"></p>'+
+      '<details id="se-advanced"><summary>Advanced settings / Manual override</summary>'+
+      '<label class="ss-checkbox"><input type="checkbox" id="se-auto"> Follow schedules (turn off for manual effect)</label>'+
+      '<div id="se-manual-options"><label for="se-effect">Manual effect</label><select id="se-effect"><option value="snow">Snowfall</option><option value="gold">Golden particles</option><option value="petals">Flower petals</option><option value="none">None</option></select>'+
+      '<label for="se-duration">Duration</label><select id="se-duration"><option value="5">5 seconds</option><option value="8">8 seconds</option><option value="15">15 seconds</option><option value="0">Continuous</option></select></div>'+
+      '<p>When manual override is active, scheduled effects are paused for everyone.</p></details></form>';
     document.body.appendChild(dialog);window.SeasonalScheduler?.init(client,dialog,canEdit,refresh);$('se-close').addEventListener('click',close);$('se-form').addEventListener('submit',save);
-    $('se-auto').addEventListener('change',()=>{$('se-effect').disabled=$('se-auto').checked;$('se-manual-options').open=!$('se-auto').checked;});
+    $('se-auto').addEventListener('change',()=>{const automatic=$('se-auto').checked;
+      $('se-effect').disabled=automatic;
+      $('se-manual-options').hidden=automatic;
+    });
     document.addEventListener('showroom:employee-authorized',()=>{refresh().then(reconcile);});
     document.addEventListener('showroom:employee-signed-out',()=>{dataEpoch++;loaded=false;window.SeasonalScheduler?.clear();stop();close();setManagement(false);});
     motion.addEventListener('change',reconcile);
