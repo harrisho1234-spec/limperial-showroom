@@ -63,17 +63,44 @@
     layer=document.createElement('div');layer.id='seasonal-effects-layer';layer.dataset.effect=effect;
     layer.dataset.style=['subtle','elegant','festive'].includes(style)?style:'elegant';
     layer.setAttribute('aria-hidden','true');
-    // Keep the animation lightweight, especially when effects run continuously.
-    const counts={subtle:10,elegant:24,festive:36};
-    const count=duration===0 ? Math.min(counts[layer.dataset.style],16) : counts[layer.dataset.style];
+    // Respect older hardware, but keep each intensity visually distinct.
     const slowDevice=(navigator.hardwareConcurrency>0 && navigator.hardwareConcurrency<=4);
-    const particleCount=slowDevice?Math.min(count,12):count;
-    for(let i=0;i<particleCount;i++) {
-      const particle=document.createElement('i');
-      const left=(effect==='fireworks' ? (i%2===0?8+Math.random()*25:67+Math.random()*25) : Math.random()*100);
-      const size=(effect==='lanterns'?12:3)+(Math.random()*(effect==='lanterns'?7:4));
-      particle.style.cssText='left:'+left+'%;--drift:'+(-30+Math.random()*60)+'px;--fall:'+(6+Math.random()*6)+'s;--delay:'+(-Math.random()*12)+'s;--size:'+size+'px';
-      layer.appendChild(particle);
+    const styleName=layer.dataset.style;
+    if (effect==='fireworks') {
+      // A firework is a radial burst, not a drifting dot. A few independently
+      // staggered bursts are far more recognizable than dozens of tiny dots.
+      const bursts=({subtle:1,elegant:2,festive:3})[styleName];
+      const spokes=slowDevice?8:12;
+      const count=slowDevice?Math.min(bursts,2):bursts;
+      for(let b=0;b<count;b++){
+        const burst=document.createElement('div');
+        burst.className='se-firework-burst';
+        burst.style.left=(b%2===0?18:79)+(b===2?28:0)+'%';
+        burst.style.top=(b%2===0?25:38)+(b===2?8:0)+'%';
+        burst.style.setProperty('--burst-delay',(-b*1.8)+'s');
+        const radius=({subtle:34,elegant:58,festive:88})[styleName];
+        for(let i=0;i<spokes;i++){
+          const spark=document.createElement('i');
+          const angle=2*Math.PI*i/spokes;
+          spark.style.setProperty('--dx',Math.round(Math.cos(angle)*radius)+'px');
+          spark.style.setProperty('--dy',Math.round(Math.sin(angle)*radius)+'px');
+          spark.style.setProperty('--spark-delay',(-b*1.8)+'s');
+          burst.appendChild(spark);
+        }
+        layer.appendChild(burst);
+      }
+    }else{
+      const counts={subtle:7,elegant:17,festive:30};
+      const continuousCounts={subtle:5,elegant:11,festive:18};
+      const requested=(duration===0?continuousCounts:counts)[styleName];
+      const count=slowDevice?Math.min(requested,({subtle:5,elegant:9,festive:14})[styleName]):requested;
+      for(let i=0;i<count;i++){
+        const particle=document.createElement('i');
+        const size=(effect==='lanterns'?12:3)+(Math.random()*(effect==='lanterns'?7:4));
+        const scale=({subtle:.7,elegant:1,festive:1.35})[styleName];
+        particle.style.cssText='left:'+(Math.random()*100)+'%;--drift:'+(-30+Math.random()*60)+'px;--fall:'+(6+Math.random()*6)+'s;--delay:'+(-Math.random()*12)+'s;--size:'+(size*scale)+'px';
+        layer.appendChild(particle);
+      }
     }
     document.body.appendChild(layer);runningKey=key;remember();
     if(duration!==0)stopTimer=setTimeout(stop,duration*1000);
