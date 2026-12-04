@@ -106,10 +106,16 @@ self.addEventListener('fetch', (event) => {
       sensitiveUrl.hostname.includes('script.google.com') ||
       /\/assets\/price-reference\/(?:asfour-actual-sales|arredoluce-actual-sales|deluxe-arte\.json)/.test(sensitiveUrl.pathname)) return;
 
+  const requestUrl = new URL(request.url);
   const isDocument = request.mode === 'navigate' || request.destination === 'document';
-  const isLocalScript = new URL(request.url).origin === self.location.origin && new URL(request.url).pathname.endsWith('.js');
-  const isPhotoIndex = new URL(request.url).origin === self.location.origin && new URL(request.url).pathname.endsWith('/assets/photo-index.json');
-  if (isDocument || isLocalScript || isPhotoIndex) {
+  const isVersionedLocalScript = requestUrl.origin === self.location.origin &&
+    requestUrl.pathname.endsWith('.js') && requestUrl.searchParams.has('v');
+  const isPhotoIndex = requestUrl.origin === self.location.origin &&
+    requestUrl.pathname.endsWith('/assets/photo-index.json');
+
+  // Keep HTML network-first so a normal refresh can retrieve a published update.
+  // The cached HTML remains the offline fallback.
+  if (isDocument || isPhotoIndex) {
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {
@@ -120,6 +126,24 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(() => caches.match(isDocument ? './index.html' : request))
+    );
+    return;
+  }
+
+  // Versioned same-origin scripts are immutable between releases. Serve the
+  // precached copy immediately; fetch only when this exact version is not cached.
+  if (isVersionedLocalScript) {
+    event.respondWith(
+      caches.match(request).then((cachedResponse) => {
+        if (cachedResponse) return cachedResponse;
+        return fetch(request).then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return networkResponse;
+        });
+      })
     );
     return;
   }
