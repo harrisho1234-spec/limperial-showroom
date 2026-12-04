@@ -67,9 +67,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Battambang:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
     
     <style>
         :root {
@@ -1673,8 +1673,11 @@
             fetchSheetData();
             updateMobileFilterBadge();
             initSafeBackdropClose();
-            loadQuotationSalespeople();
-            loadSavedInterestLists();
+            const salespersonInput = document.getElementById('quote-sales-input');
+            if (salespersonInput && !salespersonInput.dataset.salespeopleLazyLoadBound) {
+                salespersonInput.dataset.salespeopleLazyLoadBound = 'true';
+                salespersonInput.addEventListener('focus', () => loadQuotationSalespeople(), { once: true });
+            }
             renderKeyMaterialFilters();
             fetchKeyMaterialData();
         }
@@ -5452,6 +5455,7 @@
         async function openRetrieveListsPanel() {
             document.getElementById('save-new-list-panel')?.classList.add('hidden');
             document.getElementById('retrieve-lists-panel')?.classList.remove('hidden');
+            savedInterestLists = getLocalSavedInterestLists();
             renderSavedInterestLists();
             if (SAVED_LISTS_API_URL) {
                 try {
@@ -7321,41 +7325,41 @@
             showNotification("Operating offline. All catalog & pricing tools remain active.", "info");
         });
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
-    <script src="showroom-employee-auth.js?v=V4.11.28-elite1"></script>
-    <script src="assets/seasonal/pchum-ben-data/01.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/02a.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/02b.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/03.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/04.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/05a.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/05b.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/06a.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/06b.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/07a.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/07b.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/08.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/09.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/10.js?v=20261007-pchumdata1"></script>
-    <script src="assets/seasonal/pchum-ben-data/11.js?v=20261007-pchumdata1"></script>
-    <script src="promotion-config.js?v=20261007-theme6"></script>
-    <script src="quotation-registry.js?v=20261008-history-read1"></script>
-    <script src="seasonal-core.js?v=20261202-sets1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
+    <script src="showroom-employee-auth.js?v=V4.11.28-elite1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/01.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/02a.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/02b.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/03.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/04.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/05a.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/05b.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/06a.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/06b.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/07a.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/07b.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/08.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/09.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/10.js?v=20261007-pchumdata1" defer></script>
+    <script src="assets/seasonal/pchum-ben-data/11.js?v=20261007-pchumdata1" defer></script>
+    <script src="promotion-config.js?v=20261007-theme6" defer></script>
+    <script src="quotation-registry.js?v=20261008-history-read1" defer></script>
+    <script src="seasonal-core.js?v=20261202-sets1" defer></script>
     <link rel="stylesheet" href="seasonal-effects.css?v=V4.6.12">
-    <script src="seasonal-scheduler.js?v=V4.6.13"></script>
-<script src="seasonal-effects.js?v=V4.6.12"></script>
-    <script src="seasonal-promotions.js?v=20261202-effects1"></script>
-    <script src="showroom-phase1-core.js?v=20261008-recent3days1"></script>
-    <script src="showroom-phase1.js?v=20261027-compact-favorites2"></script>
-    <script src="showroom-search-core.js?v=20261008-sellanalytics1"></script>
-    <script src="showroom-selling.js?v=20261019-duplicate-rows1"></script>
-    <script src="showroom-analytics.js?v=20261008-sellanalytics1"></script>
-    <script src="showroom-photo-scan.js?v=20261029-photo-crop1"></script>
-    <script src="showroom-scanner.js?v=20261201-qr-lookup-fix2"></script>
-    <script src="showroom-qr-labels.js?v=20261201-a4-sticker-1"></script>
-    <script src="customer-shopping-session.js?v=20261023-session-theme2"></script>
-    <script src="quotation-workspace.js?v=20261107-compact2"></script>
-    <script src="quotation-table-editor.js?v=20261107-compactactions1"></script>
+    <script src="seasonal-scheduler.js?v=V4.6.13" defer></script>
+<script src="seasonal-effects.js?v=V4.6.12" defer></script>
+    <script src="seasonal-promotions.js?v=20261202-effects1" defer></script>
+    <script src="showroom-phase1-core.js?v=20261008-recent3days1" defer></script>
+    <script src="showroom-phase1.js?v=20261027-compact-favorites2" defer></script>
+    <script src="showroom-search-core.js?v=20261008-sellanalytics1" defer></script>
+    <script src="showroom-selling.js?v=20261019-duplicate-rows1" defer></script>
+    <script src="showroom-analytics.js?v=20261008-sellanalytics1" defer></script>
+    <script src="showroom-photo-scan.js?v=20261029-photo-crop1" defer></script>
+    <script src="showroom-scanner.js?v=20261201-qr-lookup-fix2" defer></script>
+    <script src="showroom-qr-labels.js?v=20261201-a4-sticker-1" defer></script>
+    <script src="customer-shopping-session.js?v=20261023-session-theme2" defer></script>
+    <script src="quotation-workspace.js?v=20261107-compact2" defer></script>
+    <script src="quotation-table-editor.js?v=20261107-compactactions1" defer></script>
 <div id="manual-interest-modal" class="hidden fixed inset-0 z-[110] bg-black/75 p-3 overflow-auto" role="dialog" aria-modal="true"><form onsubmit="saveManualInterestItem(event)" class="max-w-lg mx-auto my-8 rounded-2xl bg-luxury-dark text-luxury-text border border-luxury-gold/40 p-5 space-y-3"><div class="flex justify-between"><h3 class="font-bold">Manual Item</h3><button type="button" onclick="closeManualInterestItem()">✕</button></div><p class="text-xs text-luxury-muted">Not in catalog · Estimated price · No stock changes</p><label class="block text-xs">Name *<input data-manual="name" required maxlength="160" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label><label class="block text-xs">Brand (optional)<input data-manual="brand" maxlength="100" placeholder="Enter brand" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label><label class="block text-xs">Code<input data-manual="code" maxlength="100" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label><div class="grid grid-cols-2 gap-2"><label class="text-xs">Quantity *<input data-manual="qty" required type="number" min="1" max="9999" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label><label class="text-xs">Estimated Price ($) *<input data-manual="price" required type="number" min="0" step=".01" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label></div><label class="block text-xs">Availability / Order Status<select data-manual="fulfillment" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"><option value="standard">Standard item (no pre-order label)</option><option value="preorder">Pre-order (show on quotation)</option></select></label><label class="block text-xs">Specifications / Notes<textarea data-manual="description" maxlength="1000" rows="3" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></textarea></label><label class="block text-xs">Product Photo (optional)<input type="file" data-manual-photo accept="image/*" onchange="selectManualPhoto(this)" class="block w-full mt-1"></label><img data-manual-preview class="hidden w-24 h-24 rounded-lg object-cover" alt="Photo preview"><button type="button" onclick="removeManualPhoto()" class="text-xs underline">Remove photo</button><button type="submit" class="w-full bg-luxury-gold text-[#171b22] rounded-lg p-3 font-bold">Save Item</button></form></div>
 <script>document.addEventListener('DOMContentLoaded',refreshCartPreorderVisibilityControls);</script>
 </body>
