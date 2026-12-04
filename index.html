@@ -2,6 +2,23 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <script>
+    // Retry inaccessible Google Drive image previews through the Drive thumbnail
+    // endpoint before triggering an existing product/logo fallback. This also
+    // works for dynamically rendered product and seasonal-promotion cards.
+    document.addEventListener('error', function(event) {
+        const img = event.target;
+        if (!(img instanceof HTMLImageElement) || img.dataset.driveThumbnailTried === '1') return;
+        let url;
+        try { url = new URL(img.currentSrc || img.src, document.baseURI); } catch (_) { return; }
+        const match = url.hostname === 'lh3.googleusercontent.com' &&
+            url.pathname.match(/^\/d\/([A-Za-z0-9_-]+)\/?$/);
+        if (!match) return;
+        img.dataset.driveThumbnailTried = '1';
+        event.stopImmediatePropagation();
+        img.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(match[1]) + '&sz=w1200';
+    }, true);
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Limperial V4</title>
     <link rel="stylesheet" href="showroom-price-visibility.css?v=V4.11.03">

@@ -1,5 +1,5 @@
 // Limperial Luxury Showroom Service Worker - V26 Tablet/Laptop Workspace
-const CACHE_NAME = 'limperial-v4-app-4-6-14-access-retry1';
+const CACHE_NAME = 'limperial-v4-app-4-6-14-photo-recovery1';
 
 const STATIC_ASSETS = [
   './',
@@ -107,6 +107,14 @@ self.addEventListener('fetch', (event) => {
       /\/assets\/price-reference\/(?:asfour-actual-sales|arredoluce-actual-sales|deluxe-arte\.json)/.test(sensitiveUrl.pathname)) return;
 
   const requestUrl = new URL(request.url);
+  // Google-hosted Drive photos and logo can change or fail independently of
+  // the static app. Do not serve an old cached failure as an image.
+  if (request.destination === 'image' &&
+      (requestUrl.hostname === 'lh3.googleusercontent.com' ||
+       requestUrl.hostname === 'drive.google.com')) {
+    event.respondWith(fetch(request, {cache:'no-store'}).catch(() => caches.match(request)));
+    return;
+  }
   const isDocument = request.mode === 'navigate' || request.destination === 'document';
   const isVersionedLocalScript = requestUrl.origin === self.location.origin &&
     requestUrl.pathname.endsWith('.js') && requestUrl.searchParams.has('v');
