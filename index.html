@@ -1018,8 +1018,17 @@
             catch (_) { return null; }
         })();
         let currentPage = Math.max(1, parseInt(savedCatalogPageState?.page, 10) || 1);
-        let itemsPerPage = [12, 24, 48, -1].includes(Number(savedCatalogPageState?.itemsPerPage))
+        // The legacy "All" option (-1) could render thousands of image cards
+        // and freeze mobile devices before users could reach pagination.
+        // Restore an affected device safely before its first catalog render.
+        const SAFE_CATALOG_PAGE_SIZES = Object.freeze([12, 24, 48]);
+        let itemsPerPage = SAFE_CATALOG_PAGE_SIZES.includes(Number(savedCatalogPageState?.itemsPerPage))
             ? Number(savedCatalogPageState.itemsPerPage) : 12;
+        if (savedCatalogPageState && Number(savedCatalogPageState.itemsPerPage) === -1) {
+            currentPage = 1;
+            try { localStorage.setItem(SHOWROOM_CATALOG_PAGE_STATE_KEY,
+                JSON.stringify({page:1,itemsPerPage:12})); } catch (_) {}
+        }
         function saveCatalogPageState() {
             try {
                 localStorage.setItem(SHOWROOM_CATALOG_PAGE_STATE_KEY, JSON.stringify({
@@ -2804,7 +2813,13 @@
 
         function renderProductGrid() {
             const grid = document.getElementById('product-grid'); if (!grid) return; grid.innerHTML = '';
-            const startIdx = (currentPage - 1) * itemsPerPage; const endIdx = itemsPerPage === -1 ? filteredProducts.length : startIdx + itemsPerPage;
+            // Defensive cap: never render the whole catalog even if stale
+            // settings or another call path supply an invalid page size.
+            if (!SAFE_CATALOG_PAGE_SIZES.includes(itemsPerPage)) {
+                itemsPerPage = 12; currentPage = 1; saveCatalogPageState();
+            }
+            const startIdx = (currentPage - 1) * itemsPerPage;
+            const endIdx = startIdx + itemsPerPage;
             const activeBatch = filteredProducts.slice(startIdx, endIdx);
 
             activeBatch.forEach(sourceItem => {
@@ -2941,11 +2956,11 @@
             const container = document.getElementById('pagination-container'); if (!container) return; container.innerHTML = '';
             if (filteredProducts.length === 0) { container.classList.add('hidden'); return; }
             container.classList.remove('hidden');
-            const totalItems = filteredProducts.length; const totalPages = itemsPerPage === -1 ? 1 : Math.ceil(totalItems / itemsPerPage);
+            const totalItems = filteredProducts.length; const totalPages = Math.ceil(totalItems / itemsPerPage);
             if (currentPage > totalPages) currentPage = totalPages; if (currentPage < 1) currentPage = 1;
             saveCatalogPageState();
             const startItem = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
-            let endItem = currentPage * itemsPerPage; if (itemsPerPage === -1 || endItem > totalItems) endItem = totalItems;
+            let endItem = currentPage * itemsPerPage; if (endItem > totalItems) endItem = totalItems;
             
             const statsDiv = document.createElement('div'); statsDiv.className = "text-xs sm:text-sm text-luxury-muted font-medium";
             statsDiv.innerHTML = `Showing <span class="text-luxury-gold font-bold">${startItem}–${endItem}</span> of <span class="text-luxury-gold font-bold">${totalItems}</span> items`;
@@ -2953,7 +2968,7 @@
             const perPageDiv = document.createElement('div'); perPageDiv.className = "flex items-center space-x-2 text-xs sm:text-sm text-luxury-muted";
             const select = document.createElement('select'); select.className = "bg-luxury-dark border border-luxury-gold/20 rounded-lg px-2.5 py-1 outline-none";
             select.onchange = function() { setItemsPerPage(parseInt(this.value)); };
-            [12, 24, 48, -1].forEach(val => { const opt = document.createElement('option'); opt.value = val; opt.textContent = val === -1 ? "All" : val; if (val === itemsPerPage) opt.selected = true; select.appendChild(opt); });
+            SAFE_CATALOG_PAGE_SIZES.forEach(val => { const opt = document.createElement('option'); opt.value = val; opt.textContent = String(val); if (val === itemsPerPage) opt.selected = true; select.appendChild(opt); });
             perPageDiv.appendChild(document.createTextNode("Show: ")); perPageDiv.appendChild(select);
 
             const navDiv = document.createElement('div'); navDiv.className = "flex items-center space-x-1.5";
@@ -2981,7 +2996,10 @@
         }
 
         function changePage(pageNum) { currentPage = Math.max(1, Number(pageNum) || 1); saveCatalogPageState(); renderProductGrid(); const c = document.getElementById('product-scroll-container'); if(c) c.scrollTop = 0; }
-        function setItemsPerPage(num) { itemsPerPage = num; currentPage = 1; saveCatalogPageState(); renderProductGrid(); }
+        function setItemsPerPage(num) {
+            itemsPerPage = SAFE_CATALOG_PAGE_SIZES.includes(Number(num)) ? Number(num) : 12;
+            currentPage = 1; saveCatalogPageState(); renderProductGrid();
+        }
 
         function openEditItemModal(uniqueId) {
             const cartItem = findCartLine(uniqueId); if (!cartItem) return;
