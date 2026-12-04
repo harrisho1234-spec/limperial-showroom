@@ -219,8 +219,8 @@ test('small navigation control is versioned and accessible',()=>{
  const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');
  assert.match(html,/id="showroom-seasonal-effects-toggle"/);
  assert.match(html,/aria-pressed="true"/);
- assert.match(html,/seasonal-effects\.js\?v=V4\.6\.19/);
- assert.ok(sw.includes('./seasonal-effects.js?v=V4.6.19'));
+ assert.match(html,/seasonal-effects\.js\?v=V4\.6\.20/);
+ assert.ok(sw.includes('./seasonal-effects.js?v=V4.6.20'));
  assert.ok(html.indexOf('id="theme-toggle-btn"')<html.indexOf('id="showroom-seasonal-effects-toggle"'));
 });
 
@@ -325,4 +325,41 @@ test('new animations use distinct styles and cap continuous particle work',async
    assert.ok(layer.children.length<=16);
   }finally{t.close()}
  }
+});
+
+test('fireworks render radial sparks rather than invisible drifting dots',async()=>{
+ const css=fs.readFileSync(require.resolve('../seasonal-effects.css'),'utf8');
+ assert.match(css,/\.se-firework-burst i/);
+ assert.match(css,/@keyframes se-radial-burst/);
+ const counts=[];
+ for(const style of ['subtle','elegant','festive']){
+  const t=await setup({row:{...defaults,automatic:true,revision:1},schedules:[{...initial,style,start_date:'2000-01-01',end_date:'9999-12-31',effect:'fireworks',duration:0}]});
+  try{
+   const layer=t.w.document.getElementById('seasonal-effects-layer');
+   const bursts=[...layer.querySelectorAll('.se-firework-burst')];
+   assert.ok(bursts.length>=1);
+   for(const burst of bursts){
+    assert.equal(burst.querySelectorAll('i').length,
+      t.w.navigator.hardwareConcurrency>0 && t.w.navigator.hardwareConcurrency<=4 ? 8 : 12);
+    const sparks=burst.querySelectorAll('i');
+    assert.notEqual(sparks[0].style.getPropertyValue('--dx'),sparks[2].style.getPropertyValue('--dx'));
+    assert.match(sparks[0].style.getPropertyValue('--dx'),/px$/);
+   }
+   counts.push(bursts.length);
+  }finally{t.close()}
+ }
+ assert.ok(counts[0]<counts[1] && counts[1]<=counts[2]);
+});
+
+test('intensity differences persist on low-core devices and continuous effects stay bounded',async()=>{
+ const counts=[];
+ for(const style of ['subtle','elegant','festive']){
+  const t=await setup({row:{...defaults,automatic:true,revision:1},schedules:[{...initial,style,start_date:'2000-01-01',end_date:'9999-12-31',effect:'snow',duration:0}]});
+  try{
+   const layer=t.w.document.getElementById('seasonal-effects-layer');
+   counts.push(layer.children.length);
+   assert.ok(layer.children.length<=18);
+  }finally{t.close()}
+ }
+ assert.ok(counts[0]<counts[1] && counts[1]<counts[2]);
 });

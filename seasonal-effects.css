@@ -80,3 +80,35 @@
 @keyframes se-firework{0%,12%{transform:translate3d(0,0,0) scale(.1);opacity:0}25%{opacity:.85}42%{transform:translate3d(var(--drift),90px,0) scale(1.25);opacity:.55}62%,100%{transform:translate3d(var(--drift),140px,0) scale(.2);opacity:0}}
 @keyframes se-lantern{from{transform:translate3d(0,0,0) rotate(-5deg);opacity:0}15%{opacity:.55}85%{opacity:.65}to{transform:translate3d(var(--drift),calc(-100vh - 70px),0) rotate(5deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){#seasonal-effects-layer[data-effect] i{animation:none!important}}
+
+/* V4.6.20: visible radial fireworks, not drifting golden dots.
+   Small bounded number of CSS-only bursts; no timers or canvas repaint loop. */
+#seasonal-effects-layer[data-effect=fireworks] .se-firework-burst{
+ position:absolute;width:0;height:0;pointer-events:none;
+}
+#seasonal-effects-layer[data-effect=fireworks] .se-firework-burst i{
+ position:absolute;left:0;top:0;width:5px;height:8px;
+ background:linear-gradient(#fff7d0,#ffd26e 55%,#e99c40);
+ border-radius:45%;
+ box-shadow:0 0 5px 2px #ffe0a8,0 0 12px #e9b75b;
+ opacity:0;
+ animation:se-radial-burst 5.2s var(--spark-delay) ease-out infinite;
+ will-change:transform,opacity;
+}
+#seasonal-effects-layer[data-effect=fireworks][data-style=subtle] .se-firework-burst i{width:3px;height:5px;box-shadow:0 0 3px #e6c67f}
+#seasonal-effects-layer[data-effect=fireworks][data-style=elegant] .se-firework-burst i{width:4px;height:7px}
+#seasonal-effects-layer[data-effect=fireworks][data-style=festive] .se-firework-burst i{
+ width:6px;height:9px;
+ box-shadow:0 0 7px 2px #fff0bc,0 0 16px #f0bb65;
+ animation-duration:4.4s;
+}
+@keyframes se-radial-burst{
+ 0%,9%{transform:translate3d(0,0,0) scale(.1);opacity:0}
+ 13%{opacity:1}
+ 28%{transform:translate3d(var(--dx),var(--dy),0) scale(1.05);opacity:.95}
+ 44%{transform:translate3d(calc(var(--dx)*1.13),calc(var(--dy)*1.13),0) scale(.45);opacity:0}
+ 45%,100%{opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+ #seasonal-effects-layer[data-effect=fireworks] .se-firework-burst i{animation:none!important;opacity:0!important}
+}
