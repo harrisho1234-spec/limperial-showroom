@@ -20,6 +20,8 @@
  // GitHub Pages publishes from this public repository. Read only the latest
  // SUCCESSFUL Pages deployment, not the current clock or an unbuilt commit.
  const DEPLOYMENTS_URL='https://api.github.com/repos/harrisho1234-spec/limperial-showroom/actions/runs?status=success&per_page=40';
+ const DEPLOYMENT_TIME_CACHE_KEY='limperial-showroom-pages-deployment-time';
+ const DEPLOYMENT_TIME_CACHE_TTL_MS=6*60*60*1000;
  const TIME_ZONE='Asia/Phnom_Penh';
  function formatPublishedAt(iso){
   const instant=new Date(iso);
@@ -41,6 +43,14 @@
   if(container)container.title="L'Imperial Showroom "+version+' · '+text+' (Cambodia time)';
  }
  async function loadPublishedTime(){
+  // Reuse a recent successful lookup on this device. This keeps the GitHub
+  // Actions API request out of most normal app openings.
+  try{
+   const cached=JSON.parse(localStorage.getItem(DEPLOYMENT_TIME_CACHE_KEY)||'null');
+   if(cached?.text)setUpdatedText(cached.text);
+   const age=Date.now()-Number(cached?.checkedAt||0);
+   if(cached?.text&&age>=0&&age<DEPLOYMENT_TIME_CACHE_TTL_MS)return;
+  }catch(_){}
   // The fallback retains the last manually recorded release date if offline,
   // GitHub is unavailable, or its public API rate limit has been reached.
   try{
@@ -52,7 +62,15 @@
    const run=latestPagesDeployment(result?.workflow_runs);
    if(!run)return;
    const formatted=formatPublishedAt(run.updated_at);
-   if(formatted)setUpdatedText('Updated '+formatted+' (ICT)');
+   if(formatted){
+    const text='Updated '+formatted+' (ICT)';
+    setUpdatedText(text);
+    try{
+     localStorage.setItem(DEPLOYMENT_TIME_CACHE_KEY,JSON.stringify({
+      text,checkedAt:Date.now(),updatedAt:run.updated_at
+     }));
+    }catch(_){}
+   }
   }catch(error){
    // Never substitute the visitor's current time for a deployment timestamp.
   }
