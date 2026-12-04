@@ -57,14 +57,18 @@ async function verify(){
  // after the user returns to this tab. This avoids a visible app/login flash.
  if(!authorized){setAllowed(false);message('Verifying employee access…');}
  try{
-  const {data:userData,error:userError}=await client.auth.getUser();
+  const [userResult,permissionResult]=await Promise.all([
+   client.auth.getUser(),
+   client.rpc('current_user_has_permission',{p_permission:PERMISSION})
+  ]);
+  const {data:userData,error:userError}=userResult||{};
   if(userError)throw userError;
   if(!userData?.user){
    setAllowed(false);
    message('Sign in using your employee account.');
    return;
   }
-  const {data:hasAccess,error}=await client.rpc('current_user_has_permission',{p_permission:PERMISSION});
+  const {data:hasAccess,error}=permissionResult||{};
   if(error)throw error;
   if(hasAccess!==true){
    setAllowed(false);
