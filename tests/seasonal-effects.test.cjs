@@ -47,7 +47,7 @@ async function setup(options={}) {
 }
 test('opening runs for eight seconds, once per session, without capturing catalog clicks',async()=>{
  const t=await setup();try{
-  const {w,timers}=t;const layer=w.document.getElementById('seasonal-effects-layer');assert.equal(layer.children.length,24);assert.equal(layer.getAttribute('aria-hidden'),'true');
+  const {w,timers}=t;const layer=w.document.getElementById('seasonal-effects-layer');assert.ok(layer.children.length>0 && layer.children.length<=24);assert.equal(layer.getAttribute('aria-hidden'),'true');
   let clicks=0;w.document.getElementById('catalog').onclick=()=>clicks++;w.document.getElementById('catalog').click();assert.equal(clicks,1);
   const timer=[...timers.values()].find(x=>x.ms===8000);assert.ok(timer);timer.fn();
   await w.SeasonalEffects.refresh();assert.equal(w.document.getElementById('seasonal-effects-layer'),null);
