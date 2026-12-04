@@ -56,3 +56,27 @@
 #seasonal-effects-dialog #se-advanced{margin-top:10px;border:0;border-top:1px solid #695738;border-radius:0;padding:10px 0 0}
 #seasonal-effects-dialog #se-advanced summary{color:#d7c59c;font-size:.76rem}
 #seasonal-effects-dialog #se-advanced p{font-size:.75rem}
+
+/* V4.6.19: restrained effects using only compositor-friendly transforms. */
+#seasonal-effects-layer[data-style=subtle] i{opacity:.23;filter:none}
+#seasonal-effects-layer[data-style=elegant] i{opacity:.5}
+#seasonal-effects-layer[data-style=festive] i{opacity:.7}
+#seasonal-effects-layer[data-effect=snow] i{border-radius:45% 55% 45% 55%;box-shadow:0 0 3px #fff9}
+#seasonal-effects-layer[data-effect=gold] i{box-shadow:0 0 5px #e6c77b;animation-name:se-gold;animation-duration:calc(var(--fall)*1.5)}
+#seasonal-effects-layer[data-effect=petals] i{animation-name:se-petals;animation-duration:calc(var(--fall)*1.3)}
+#seasonal-effects-layer[data-effect=fireworks] i{
+ top:8%;border-radius:50%;background:#f3c975;
+ box-shadow:0 0 4px #ffd17e,0 0 9px #ca9647;
+ animation:se-firework calc(var(--fall)*.75) var(--delay) ease-out infinite
+}
+#seasonal-effects-layer[data-effect=lanterns] i{
+ top:auto;bottom:-30px;aspect-ratio:.72;border-radius:42% 42% 20% 20%;
+ background:radial-gradient(circle at 50% 60%,#ffdc9c 0%,#edab43 55%,#ae5924 100%);
+ box-shadow:0 0 7px #e7a95299;
+ animation:se-lantern calc(var(--fall)*2) var(--delay) linear infinite
+}
+@keyframes se-gold{0%{transform:translate3d(0,-15px,0) scale(.5);opacity:0}30%{opacity:.5}65%{opacity:.2}100%{transform:translate3d(var(--drift),calc(100vh + 30px),0) scale(1);opacity:0}}
+@keyframes se-petals{from{transform:translate3d(0,-15px,0) rotate(-70deg)}to{transform:translate3d(var(--drift),calc(100vh + 30px),0) rotate(270deg)}}
+@keyframes se-firework{0%,12%{transform:translate3d(0,0,0) scale(.1);opacity:0}25%{opacity:.85}42%{transform:translate3d(var(--drift),90px,0) scale(1.25);opacity:.55}62%,100%{transform:translate3d(var(--drift),140px,0) scale(.2);opacity:0}}
+@keyframes se-lantern{from{transform:translate3d(0,0,0) rotate(-5deg);opacity:0}15%{opacity:.55}85%{opacity:.65}to{transform:translate3d(var(--drift),calc(-100vh - 70px),0) rotate(5deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#seasonal-effects-layer[data-effect] i{animation:none!important}}

@@ -53,17 +53,26 @@
   function reconcile() {
     const chosen=window.SeasonalScheduler?.selected();
     const duration=settings?.automatic ? chosen?.duration : settings?.duration;
+    const style=settings?.automatic ? (chosen?.style || 'elegant') : 'elegant';
     const effect=loaded && settings.enabled ? (settings.automatic ? chosen?.effect || 'none' : settings.effect) : 'none';
     if (!deviceEffectsEnabled || !loaded || !window.LImperialShowroomAuth?.allowed || motion.matches || document.hidden || effect==='none') {stop();return;}
-    const key=effect+':'+duration+':'+(chosen?.id || 'manual');
+    const key=effect+':'+style+':'+duration+':'+(chosen?.id || 'manual');
     if (layer && runningKey===key) return;
     stop();
     if (duration!==0 && hasPlayed()) return;
     layer=document.createElement('div');layer.id='seasonal-effects-layer';layer.dataset.effect=effect;
+    layer.dataset.style=['subtle','elegant','festive'].includes(style)?style:'elegant';
     layer.setAttribute('aria-hidden','true');
-    for(let i=0;i<24;i++) {
+    // Keep the animation lightweight, especially when effects run continuously.
+    const counts={subtle:10,elegant:24,festive:36};
+    const count=duration===0 ? Math.min(counts[layer.dataset.style],16) : counts[layer.dataset.style];
+    const slowDevice=(navigator.hardwareConcurrency>0 && navigator.hardwareConcurrency<=4);
+    const particleCount=slowDevice?Math.min(count,12):count;
+    for(let i=0;i<particleCount;i++) {
       const particle=document.createElement('i');
-      particle.style.cssText='left:'+(Math.random()*100)+'%;--drift:'+(-30+Math.random()*60)+'px;--fall:'+(5+Math.random()*5)+'s;--delay:'+(-Math.random()*10)+'s;--size:'+(3+Math.random()*4)+'px';
+      const left=(effect==='fireworks' ? (i%2===0?8+Math.random()*25:67+Math.random()*25) : Math.random()*100);
+      const size=(effect==='lanterns'?12:3)+(Math.random()*(effect==='lanterns'?7:4));
+      particle.style.cssText='left:'+left+'%;--drift:'+(-30+Math.random()*60)+'px;--fall:'+(6+Math.random()*6)+'s;--delay:'+(-Math.random()*12)+'s;--size:'+size+'px';
       layer.appendChild(particle);
     }
     document.body.appendChild(layer);runningKey=key;remember();
