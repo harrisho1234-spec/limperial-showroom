@@ -218,13 +218,13 @@ test('small navigation control is versioned and accessible',()=>{
  const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');
  assert.match(html,/id="showroom-seasonal-effects-toggle"/);
  assert.match(html,/aria-pressed="true"/);
- assert.match(html,/seasonal-effects\.js\?v=V4\.6\.16/);
+ assert.match(html,/seasonal-effects\.js\?v=V4\.6\.17/);
  assert.ok(sw.includes('./seasonal-effects.js?v=V4.6.17'));
  assert.ok(html.indexOf('id="theme-toggle-btn"')<html.indexOf('id="showroom-seasonal-effects-toggle"'));
 });
 
 test('management opens a concise schedule list and hides editor until New or Edit',async()=>{
- const t=await setup({schedules:[initial]});
+ const t=await setup({row:{...defaults,revision:1},schedules:[initial]});
  try{
   const {w}=t,el=id=>w.document.getElementById(id);
   await w.SeasonalEffects.setManagement(true);
