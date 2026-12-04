@@ -148,7 +148,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const requestUrl = new URL(request.url);
   if (requestUrl.hostname.includes('google.com') || requestUrl.hostname.includes('script.google.com')) {
     event.respondWith(
       fetch(request)
