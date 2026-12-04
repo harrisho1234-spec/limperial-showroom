@@ -9,7 +9,7 @@ const STATIC_ASSETS = [
   './deluxe-arte-price-reference.css?v=V4.11.07',
   './assets/price-reference/deluxe-arte-photo-map.json',
   './assets/price-reference/deluxe-arte-row-photos.json',
-  './showroom-employee-auth.js?v=20261202-effects1',
+  './showroom-employee-auth.js?v=20261204-startup-fast1',
   './showroom-employee-auth.css?v=V4.11.26',
   './showroom-price-visibility.js?v=V4.11.03',
   './showroom-price-visibility.css?v=V4.11.03',
