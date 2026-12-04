@@ -246,3 +246,42 @@ test('management opens a concise schedule list and hides editor until New or Edi
   assert.ok(el('ss-form').querySelector('details.ss-advanced'));
  }finally{t.close()}
 });
+
+test('simple management screen prioritizes master and schedules, hiding manual override',async()=>{
+ const t=await setup({row:{...defaults,automatic:true,revision:1},schedules:[initial]});
+ try{
+  const {w,state}=t,el=id=>w.document.getElementById(id);
+  await w.SeasonalEffects.setManagement(true);
+  el('seasonal-effects-manage-button').click();await tick();await tick();
+  assert.equal(el('se-advanced').open,false);
+  assert.equal(el('se-manual-options').hidden,true);
+  assert.equal(el('se-auto').checked,true);
+  assert.match(el('se-mode-summary').textContent,/Schedules are controlling/);
+  assert.equal(el('ss-form').hidden,true);
+  assert.match(el('ss-list').textContent,/Snowfall/);
+  assert.equal(state.saves,0);
+ }finally{t.close();}
+});
+
+test('existing manual override is explicitly shown and preserved unless admin changes it',async()=>{
+ const t=await setup({row:{...defaults,automatic:false,effect:'gold',duration:15,revision:1},schedules:[initial]});
+ try{
+  const {w,state}=t,el=id=>w.document.getElementById(id);
+  await w.SeasonalEffects.setManagement(true);
+  el('seasonal-effects-manage-button').click();await tick();await tick();
+  assert.equal(el('se-advanced').open,true);
+  assert.equal(el('se-manual-options').hidden,false);
+  assert.equal(el('se-auto').checked,false);
+  assert.match(el('se-mode-summary').textContent,/Manual override is active/);
+  assert.equal(el('se-effect').value,'gold');
+  assert.equal(state.row.automatic,false);
+  assert.equal(state.saves,0);
+  el('se-auto').checked=true;
+  el('se-auto').dispatchEvent(new w.Event('change'));
+  assert.equal(el('se-manual-options').hidden,true);
+  el('se-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+  await tick();
+  assert.equal(state.row.automatic,true);
+  assert.match(el('se-mode-summary').textContent,/Schedules are controlling/);
+ }finally{t.close();}
+});
