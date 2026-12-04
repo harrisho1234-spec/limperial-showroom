@@ -6,8 +6,8 @@
  const RELEASE = Object.freeze({
   major: 4,
   monthly: 6, // Project month: July 2026 = 1, December 2026 = 6
-  update: 13,
-  lastUpdated: '2026-12-03'
+  update: 14,
+  lastUpdated: '2026-12-04'
  });
  const version = 'V'+RELEASE.major+'.'+RELEASE.monthly+'.'+String(RELEASE.update).padStart(2,'0');
  const date = new Date(RELEASE.lastUpdated+'T12:00:00Z');
@@ -20,7 +20,7 @@
  // GitHub Pages publishes from this public repository. Read only the latest
  // SUCCESSFUL Pages deployment, not the current clock or an unbuilt commit.
  const DEPLOYMENTS_URL='https://api.github.com/repos/harrisho1234-spec/limperial-showroom/actions/runs?status=success&per_page=40';
- const DEPLOYMENT_TIME_CACHE_KEY='limperial-showroom-pages-deployment-time';
+ const DEPLOYMENT_TIME_CACHE_KEY='limperial-showroom-pages-deployment-time-'+version;
  const DEPLOYMENT_TIME_CACHE_TTL_MS=6*60*60*1000;
  const TIME_ZONE='Asia/Phnom_Penh';
  function formatPublishedAt(iso){
