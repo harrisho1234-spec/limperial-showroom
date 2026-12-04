@@ -222,3 +222,27 @@ test('small navigation control is versioned and accessible',()=>{
  assert.ok(sw.includes('./seasonal-effects.js?v=V4.6.17'));
  assert.ok(html.indexOf('id="theme-toggle-btn"')<html.indexOf('id="showroom-seasonal-effects-toggle"'));
 });
+
+test('management opens a concise schedule list and hides editor until New or Edit',async()=>{
+ const t=await setup({schedules:[initial]});
+ try{
+  const {w}=t,el=id=>w.document.getElementById(id);
+  await w.SeasonalEffects.setManagement(true);
+  el('seasonal-effects-manage-button').click();
+  await tick();await tick();
+  assert.equal(el('ss-form').hidden,true);
+  assert.ok(el('ss-list').textContent.includes('Snowfall'));
+  assert.ok(!el('ss-list').textContent.includes('Priority'));
+  assert.equal(el('se-manual-options').open,false);
+  el('ss-new').click();
+  assert.equal(el('ss-form').hidden,false);
+  assert.equal(el('ss-priority').value,'0');
+  el('ss-cancel').click();
+  assert.equal(el('ss-form').hidden,true);
+  const edit=[...el('ss-list').querySelectorAll('button')].find(b=>b.textContent==='Edit');
+  edit.click();
+  assert.equal(el('ss-form').hidden,false);
+  assert.equal(el('ss-heading').textContent,'Edit schedule');
+  assert.ok(el('ss-form').querySelector('details.ss-advanced'));
+ }finally{t.close()}
+});
