@@ -220,7 +220,7 @@ test('small navigation control is versioned and accessible',()=>{
  assert.match(html,/id="showroom-seasonal-effects-toggle"/);
  assert.match(html,/aria-pressed="true"/);
  assert.match(html,/seasonal-effects\.js\?v=V4\.6\.19/);
- assert.ok(sw.includes('./seasonal-effects.js?v=V4.6.19'));
+ assert.ok(sw.includes('./seasonal-effects.js?v=V4.6.20'));
  assert.ok(html.indexOf('id="theme-toggle-btn"')<html.indexOf('id="showroom-seasonal-effects-toggle"'));
 });
 
