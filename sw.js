@@ -1,5 +1,5 @@
 // Limperial Luxury Showroom Service Worker - V26 Tablet/Laptop Workspace
-const CACHE_NAME = 'limperial-v4-app-4-6-14-access-retry1';
+const CACHE_NAME = 'limperial-v4-app-4-6-14-catalog-safety1';
 
 const STATIC_ASSETS = [
   './',
