@@ -218,7 +218,7 @@ test('small navigation control is versioned and accessible',()=>{
  const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');
  assert.match(html,/id="showroom-seasonal-effects-toggle"/);
  assert.match(html,/aria-pressed="true"/);
- assert.match(html,/seasonal-effects\.js\?v=V4\.6\.17/);
+ assert.match(html,/seasonal-effects\.js\?v=V4\.6\.18/);
  assert.ok(sw.includes('./seasonal-effects.js?v=V4.6.18'));
  assert.ok(html.indexOf('id="theme-toggle-btn"')<html.indexOf('id="showroom-seasonal-effects-toggle"'));
 });
@@ -233,7 +233,7 @@ test('management opens a concise schedule list and hides editor until New or Edi
   assert.equal(el('ss-form').hidden,true);
   assert.ok(el('ss-list').textContent.includes('Snowfall'));
   assert.ok(!el('ss-list').textContent.includes('Priority'));
-  assert.equal(el('se-manual-options').open,false);
+  assert.equal(el('se-manual-options').hidden,true);
   el('ss-new').click();
   assert.equal(el('ss-form').hidden,false);
   assert.equal(el('ss-priority').value,'0');
