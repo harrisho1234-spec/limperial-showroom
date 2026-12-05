@@ -22,6 +22,7 @@
   let loading=false, managerVisible=false, managerSection='campaigns', lastRefresh=0, ticker=null, editing=false, editVersion=null, loadError='', pendingManagerEnable=false;
   let pendingBackgroundFile=null, pendingBackgroundPreviewUrl='', pendingBackgroundMeta='', removeBackground=false;
   let selectedReorderState=null, selectedReorderEventsBound=false;
+  let pickerTouchGesture=null;
   let pendingBackgroundDarkFile=null, pendingBackgroundDarkPreviewUrl='', pendingBackgroundDarkMeta='', removeBackgroundDark=false;
   let editorBackgroundPath='', editorBackgroundName='', editorBackgroundUpdatedAt=null;
   let editorBackgroundDarkPath='', editorBackgroundDarkName='', editorBackgroundDarkUpdatedAt=null;
@@ -787,12 +788,12 @@
       backgroundUploadControl()+'</div>'+
       '<p class="text-xs text-luxury-muted">Dates include the full day in Cambodia time. A blank discount and blank item prices only feature products. Fixed item prices override individual discounts, then the campaign default; discounts do not stack. Existing quotes keep their selected prices. Selected Interest List products are included in new campaigns.</p>'+
       '<p class="text-[10px] text-luxury-muted">The selected seasonal background appears only while this campaign is active. If multiple themed campaigns overlap, the active campaign with the latest start date controls the showroom background.</p>'+
-      '<div class="rounded-xl border border-luxury-gold/15 p-3 space-y-3">'+
+      '<div id="sp-product-picker" class="rounded-xl border border-luxury-gold/15 p-3 space-y-3" style="touch-action:pan-y pinch-zoom;overscroll-behavior-x:none;overscroll-behavior-inline:none">'+
       '<div class="flex flex-wrap justify-between items-end gap-2"><label class="text-xs font-bold text-luxury-text">Select Products & Sets <span id="sp-count" class="text-luxury-gold"></span></label><span class="text-[10px] text-luxury-muted">Individual discounts or fixed prices</span></div>'+
       '<input id="sp-product-search" class="w-full border border-luxury-gold/20 bg-luxury-dark rounded-xl px-3 py-2.5 text-xs outline-none text-luxury-text" placeholder="Search products or saved sets" value="'+escapeHtml(searchQuery)+'">'+
       '<div class="flex flex-wrap gap-2 items-center"><input id="sp-bulk-percent" type="number" min="0" max="100" step="0.01" aria-label="Bulk discount percent" placeholder="Discount %" class="w-28 bg-luxury-dark text-luxury-text border border-luxury-gold/20 rounded-lg px-2 py-2"><button type="button" id="sp-bulk-apply" class="text-xs text-luxury-gold border border-luxury-gold/30 rounded-lg px-3 py-2">Apply % to all selected</button><span class="text-xs text-luxury-muted">Replaces fixed prices on all selected items.</span></div>'+
-      '<div id="sp-selected" class="cart-reorder-container max-h-48 overflow-y-auto space-y-1" style="overscroll-behavior-x:contain;overscroll-behavior-inline:contain"></div>'+
-      '<div id="sp-product-results" class="max-h-52 overflow-y-auto space-y-1"></div></div>'+
+      '<div id="sp-selected" class="cart-reorder-container max-h-48 overflow-y-auto space-y-1" style="touch-action:pan-y pinch-zoom;overscroll-behavior-x:none;overscroll-behavior-inline:none;-webkit-overflow-scrolling:touch"></div>'+
+      '<div id="sp-product-results" class="max-h-52 overflow-y-auto space-y-1" style="touch-action:pan-y pinch-zoom;overscroll-behavior-x:none;overscroll-behavior-inline:none;-webkit-overflow-scrolling:touch"></div></div>'+
       '<div class="flex flex-wrap gap-2 justify-end"><button type="button" id="sp-cancel-edit" class="px-4 py-2.5 border border-luxury-gold/20 rounded-lg text-xs font-bold text-luxury-muted">Cancel</button>'+
       '<button type="submit" id="sp-save" class="px-5 py-2.5 bg-luxury-gold text-slate-950 rounded-lg text-xs font-bold">Save Campaign</button></div>'+
       '</form></div>';
@@ -965,6 +966,42 @@
   function bindSelectedReorderEvents(){
     if(selectedReorderEventsBound)return;
     selectedReorderEventsBound=true;
+
+    // Block horizontal browser navigation/swipe gestures across the whole campaign picker.
+    // Vertical scrolling, tapping controls and long-press item reordering remain available.
+    document.addEventListener('touchstart',event=>{
+      const picker=event.target instanceof Element?event.target.closest('#sp-product-picker'):null;
+      if(!picker||event.touches.length!==1){pickerTouchGesture=null;return;}
+      const touch=event.touches[0];
+      pickerTouchGesture={id:touch.identifier,startX:touch.clientX,startY:touch.clientY};
+    },{capture:true,passive:true});
+
+    document.addEventListener('touchmove',event=>{
+      const state=pickerTouchGesture;
+      if(!state)return;
+      const touch=Array.from(event.touches||[]).find(point=>point.identifier===state.id);
+      if(!touch)return;
+      const dx=touch.clientX-state.startX;
+      const dy=touch.clientY-state.startY;
+      if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)&&event.cancelable){
+        event.preventDefault();
+      }
+    },{capture:true,passive:false});
+
+    const clearPickerTouch=event=>{
+      const state=pickerTouchGesture;
+      if(!state)return;
+      if(!event||Array.from(event.changedTouches||[]).some(point=>point.identifier===state.id))pickerTouchGesture=null;
+    };
+    document.addEventListener('touchend',clearPickerTouch,{capture:true,passive:true});
+    document.addEventListener('touchcancel',clearPickerTouch,{capture:true,passive:true});
+
+    // Also stop horizontal trackpad / wheel gestures while the pointer is over the picker.
+    document.addEventListener('wheel',event=>{
+      const picker=event.target instanceof Element?event.target.closest('#sp-product-picker'):null;
+      if(!picker||Math.abs(event.deltaX)<=Math.abs(event.deltaY))return;
+      if(event.cancelable)event.preventDefault();
+    },{capture:true,passive:false});
 
     document.addEventListener('pointerdown',event=>{
       const trigger=event.target instanceof Element?event.target.closest('#sp-selected .cart-reorder-trigger'):null;
