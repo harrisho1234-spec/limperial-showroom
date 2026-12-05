@@ -85,6 +85,8 @@ test('Water Festival promotion cards follow the eye toggle, including after caro
   w.SeasonalCore={
    today:()=> '2026-11-09',
    index:()=>new Map([['SB12',{}]]),
+   offers:()=>[{campaign:{name:'Water Festival Promotion'},item:{code:'SB12'}}],
+   companyOf:()=> 'ALL',
    active:()=>[{name:'Water Festival Promotion'}],
    project:p=>({...p,_seasonalCampaign:{badge:'Special Offer'}})
   };

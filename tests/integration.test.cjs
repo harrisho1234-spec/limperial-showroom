@@ -14,9 +14,9 @@ async function setup(){
  w.onload=null;
  vm.runInContext("products=loadFallbackProducts(); filteredProducts=[...products]; showNotification=()=>{};",ctx);
  const state={campaigns:[{id:'c',name:'Test Seasonal',badge:'<Summer>',start_date:'2020-01-01',end_date:'2099-12-31',is_enabled:true,discount_percent:12.5,items:[{code:'LMP-CH-01',promo_price:53.27}],created_at:'2026-01-01',updated_at:'v1'}],role:'manager',fail:false,saved:null};
- const client={auth:{getUser:async()=>({data:{user:{id:'manager'}}}),signOut:async()=>{},signInWithPassword:async()=>({})},rpc:async()=>({data:state.role}),from(){
+ const client={auth:{onAuthStateChange(){},getUser:async()=>({data:{user:{id:'manager'}}}),signOut:async()=>{},signInWithPassword:async()=>({})},rpc:async()=>({data:state.role==='manager'}),from(){
   let payload,mode,filters=[];
-  const q={select(){if(!mode)return q;return Promise.resolve().then(()=>{
+  const q={maybeSingle:async()=>({data:null}),select(){if(!mode)return q;return Promise.resolve().then(()=>{
     if(state.fail)throw Error('Offline');
     if(mode==='update'&&!state.campaigns.some(c=>filters.every(([k,v])=>c[k]===v)))return {data:[]};
     const row={...state.campaigns[0],...payload,id:mode==='insert'?'new':'c',updated_at:'v2'};

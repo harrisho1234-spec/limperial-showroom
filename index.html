@@ -6,7 +6,7 @@
     <title>Limperial V4</title>
     <link rel="stylesheet" href="showroom-price-visibility.css?v=V4.11.03">
     <script defer src="showroom-price-visibility.js?v=V4.11.03"></script>
-    <script defer src="app-version.js?v=V4.6.20"></script>
+    <script defer src="app-version.js?v=V4.6.21"></script>
     <link rel="stylesheet" href="deluxe-arte-price-reference.css?v=V4.11.07">
     <script defer src="deluxe-arte-price-reference.js?v=V4.11.26"></script>
     <link rel="stylesheet" href="asfour-price-reference.css?v=V4.11.20">
@@ -3447,7 +3447,8 @@
             return {
                 id: lineId || newCartLineId(), item: {...productObj},
                 quantity: Math.max(1, Math.floor(Number(quantity) || 1)),
-                discount: initialDiscount, customPrice: null,
+                discount: productObj._seasonalCampaign?.actualPromoPrice != null ? 0 : initialDiscount,
+                customPrice: productObj._seasonalCampaign?.actualPromoPrice ?? null,
                 rowHeight: 70, forcePreorder: false
             };
         }
@@ -7374,11 +7375,11 @@
     <script src="assets/seasonal/pchum-ben-data/11.js?v=20261007-pchumdata1" defer></script>
     <script src="promotion-config.js?v=20261007-theme6" defer></script>
     <script src="quotation-registry.js?v=20261008-history-read1" defer></script>
-    <script src="seasonal-core.js?v=20261202-sets1" defer></script>
+    <script src="seasonal-core.js?v=V4.6.21" defer></script>
     <link rel="stylesheet" href="seasonal-effects.css?v=V4.6.20">
     <script src="seasonal-scheduler.js?v=V4.6.20" defer></script>
 <script src="seasonal-effects.js?v=V4.6.20" defer></script>
-    <script src="seasonal-promotions.js?v=20261205-campaign-reorder2" defer></script>
+    <script src="seasonal-promotions.js?v=V4.6.21" defer></script>
     <script src="showroom-phase1-core.js?v=20261008-recent3days1" defer></script>
     <script src="showroom-phase1.js?v=20261027-compact-favorites2" defer></script>
     <script src="showroom-search-core.js?v=20261008-sellanalytics1" defer></script>

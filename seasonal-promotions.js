@@ -30,13 +30,21 @@
   let defaultBackgroundDarkFile=null, defaultBackgroundDarkPreviewUrl='', defaultBackgroundDarkMeta='', removeDefaultBackgroundDark=false;
   const rules=window.SeasonalCore;
   const themePresets=()=>window.SEASONAL_THEME_PRESETS||{};
-  let live=new Map(), liveDay='', activeThemeKey='', resizeTimer=null;
+  let offerCompany='ALL', selectedSharedOffer=null;
+  let live=new Map(), liveCodes=new Set(), sharedMatches=new Map(), liveDay='', activeThemeKey='', resizeTimer=null;
   let backdropProbeKey='', backdropProbeSerial=0, backgroundSwitchToken=0;
   function featuredMap(){
-    if(liveDay!==today()){liveDay=today();live=rules.index(campaigns,liveDay);}
+    if(liveDay!==today()){
+      liveDay=today();live=rules.index(campaigns,liveDay,offerCompany);
+      liveCodes=new Set(rules.offers(campaigns,liveDay,offerCompany).map(m=>codeOf(m.item.code)));
+      sharedMatches=rules.index(campaigns.filter(c=>c.id===selectedSharedOffer&&rules.companyOf(c)==='ALL'),liveDay);
+    }
     return live;
   }
-  const view=p=>rules.project(p,featuredMap().get(codeOf(p?.code)));
+  const view=p=>{
+    const matches=featuredMap(),key=codeOf(p?.code);
+    return rules.project(p,(offerCompany==='ALL'&&sharedMatches.get(key))||matches.get(key));
+  };
   function storagePublicUrl(path){
     if(!client||!path)return '';
     const {data}=client.storage.from(BUCKET).getPublicUrl(path);
@@ -203,46 +211,66 @@
   const campaignState=c=>rules.state(c);
   const current=()=>rules.active(campaigns);
   function notify(msg,type){if(typeof showNotification==='function')showNotification(msg,type||'info');}
-  function isFeatured(product){return !!featuredMap().get(codeOf(product?.code));}
+  function isFeatured(product){featuredMap();return liveCodes.has(codeOf(product?.code));}
+  function selectCompany(company){
+    if(!['ALL','LPL','LPH'].includes(company))return;
+    offerCompany=company;selectedSharedOffer=null;liveDay='';redraw();
+  }
+  function selectOffer(element){
+    offerCompany=element.dataset.promoCompany;
+    selectedSharedOffer=offerCompany==='ALL'?element.dataset.promoCampaign:null;
+    liveDay='';redraw();
+  }
   function cards(){
-    const matches=featuredMap();
-    return rawProducts().filter(p=>matches.has(codeOf(p.code))).map(view);
+    if(offerCompany!=='ALL'){
+      const matches=featuredMap();
+      return rawProducts().filter(p=>matches.has(codeOf(p.code))).map(view);
+    }
+    const productsByCode=new Map(rawProducts().map(p=>[codeOf(p.code),p]));
+    return rules.offers(campaigns,today()).map(match=>{
+      const product=productsByCode.get(codeOf(match.item.code));
+      return product?rules.project(product,match):null;
+    }).filter(Boolean);
   }
   function renderBanner(){
     const box=ui('seasonal-promotions-section');
     if(!box)return;
     const list=cards();
-    if(!list.length&&!showingAll){box.classList.add('hidden');box.innerHTML='';return;}
+    if(!list.length&&!showingAll&&!current().length){box.classList.add('hidden');box.innerHTML='';return;}
     box.classList.remove('hidden');
-    const names=[...new Set(current().map(c=>c.name))];
-    const featured=showingAll?[]:list.slice(0,8);
+    const names=[...new Set(current().filter(c=>offerCompany==='ALL'||rules.companyOf(c)===offerCompany||rules.companyOf(c)==='ALL').map(c=>c.name))];
+    const featured=showingAll?list:list.slice(0,8);
     box.innerHTML='<div class="flex flex-wrap justify-between gap-3 items-center mb-3"><div>'+
       '<div class="text-[10px] tracking-[.16em] uppercase font-bold text-luxury-gold"><i class="fa-solid fa-star mr-1"></i> Seasonal Promotion</div>'+
       '<h3 class="font-serif font-semibold text-luxury-text text-lg sm:text-xl">'+escapeHtml(names.join(' · ')||'Seasonal Promotions')+'</h3>'+
       '<p class="text-xs text-luxury-muted mt-1">'+list.length+' featured products & sets · Promotions end automatically on their campaign dates</p></div>'+
       '<button type="button" id="seasonal-view-all" class="px-3 py-2 rounded-xl text-xs font-bold border border-luxury-gold/30 bg-luxury-accent/40 text-luxury-gold hover:bg-luxury-accent">'+(showingAll?'Show Normal Catalog':'View All Promotions')+' <i class="fa-solid fa-arrow-right ml-1"></i></button></div>'+
-      (showingAll?'<p class="text-xs text-luxury-muted">Showing seasonal promotion items in the catalog below. Other search filters still work.</p>':
+      '<div class="flex flex-wrap gap-2 mb-3" role="group" aria-label="Offer company">'+
+      ['ALL','LPL','LPH'].map(company=>'<button type="button" data-offer-company="'+company+'" aria-pressed="'+(company===offerCompany)+'" class="px-3 py-2 rounded-xl text-xs border border-luxury-gold/30 '+(company===offerCompany?'bg-luxury-gold text-slate-950':'text-luxury-gold')+'">'+(company==='ALL'?'All Offers':company)+'</button>').join('')+'</div>'+
+      (offerCompany==='ALL'?'<p class="text-xs text-luxury-muted mb-3">Select an offer below to use its company price. Products offered by multiple companies keep their normal catalog price until you choose LPL or LPH.</p>':'')+
+      (!list.length?'<p class="text-xs text-luxury-muted">No active offers for this company.</p>':'')+
         '<div class="flex gap-3 overflow-x-auto pb-2">'+featured.map(p=>{
           const prom=p._seasonalCampaign||{};
           const direct=typeof resolveGoogleDriveImg==='function'?resolveGoogleDriveImg(p.imgLink):p.imgLink;
           const url=escapeHtml(direct||'');
           return '<div class="border border-luxury-gold/20 rounded-xl overflow-hidden bg-luxury-card shrink-0 w-40 sm:w-44">'+
-            '<button type="button" data-promo-open="'+escapeHtml(p.id)+'" class="w-full text-left">'+
+            '<button type="button" data-promo-open="'+escapeHtml(p.id)+'" data-promo-company="'+escapeHtml(prom.company||'ALL')+'" data-promo-campaign="'+escapeHtml(prom.id)+'" class="w-full text-left">'+
             '<div class="relative h-28 sm:h-32 bg-white flex items-center justify-center overflow-hidden">'+
               (url?'<img class="max-h-full max-w-full object-contain" loading="lazy" src="'+url+'" alt="">':'<i class="fa-solid fa-gem text-luxury-gold/40 text-3xl"></i>')+
-              '<span class="absolute top-1 left-1 bg-amber-100 text-amber-800 px-2 py-0.5 text-[9px] rounded-md font-bold uppercase">'+escapeHtml(prom.badge||'Offer')+'</span>'+
+              '<span class="absolute top-1 left-1 bg-amber-100 text-amber-800 px-2 py-0.5 text-[9px] rounded-md font-bold uppercase">'+escapeHtml((prom.company==='ALL'?'Shared':prom.company)+' · '+(prom.badge||'Offer'))+'</span>'+
             '</div><div class="p-2"><div class="text-[9px] text-luxury-muted truncate">'+escapeHtml(p.isSet?'PRODUCT SET':p.code)+'</div>'+
             '<div class="text-xs text-luxury-text font-semibold truncate">'+escapeHtml(p.itemName)+'</div>'+
             '<div class="showroom-sales-price mt-1 text-sm font-bold text-luxury-gold">'+price(p.price)+'</div></div></button>'+
-            '<button type="button" data-promo-select="'+escapeHtml(p.id)+'" class="block w-full py-2 border-t border-luxury-gold/15 text-[10px] uppercase font-bold tracking-wide text-luxury-gold hover:bg-luxury-accent/40"><i class="fa-solid fa-plus mr-1"></i>Select</button></div>';
-        }).join('')+'</div>');
+            '<button type="button" data-promo-select="'+escapeHtml(p.id)+'" data-promo-company="'+escapeHtml(prom.company||'ALL')+'" data-promo-campaign="'+escapeHtml(prom.id)+'" class="block w-full py-2 border-t border-luxury-gold/15 text-[10px] uppercase font-bold tracking-wide text-luxury-gold hover:bg-luxury-accent/40"><i class="fa-solid fa-plus mr-1"></i>Select</button></div>';
+        }).join('')+'</div>';
+    box.querySelectorAll('[data-offer-company]').forEach(el=>el.addEventListener('click',()=>selectCompany(el.dataset.offerCompany)));
     ui('seasonal-view-all')?.addEventListener('click',toggleAll);
-    box.querySelectorAll('[data-promo-open]').forEach(el=>el.addEventListener('click',()=>openProductDetailModal(el.dataset.promoOpen)));
+    box.querySelectorAll('[data-promo-open]').forEach(el=>el.addEventListener('click',()=>{selectOffer(el);openProductDetailModal(el.dataset.promoOpen);}));
     box.querySelectorAll('[data-promo-select]').forEach(el=>{
       const selected=typeof cart!=='undefined'&&cart.some(line=>line.type==='set' ? String(line.setId||line.id)===el.dataset.promoSelect : String(line.item?.id)===el.dataset.promoSelect);
       el.textContent=selected?'Remove from List':'Select';
       el.setAttribute('aria-pressed',String(selected));
-      el.addEventListener('click',()=>{toggleCartSelection(el.dataset.promoSelect);renderBanner();});
+      el.addEventListener('click',()=>{selectOffer(el);toggleCartSelection(el.dataset.promoSelect);renderBanner();});
     });
   }
   function toggleAll(){
@@ -258,7 +286,7 @@
     loading=true;
     try{
       const [campaignResult,defaultResult]=await Promise.all([
-        client.from(TABLE).select('id,name,badge,start_date,end_date,is_enabled,discount_percent,theme_preset,custom_background_path,custom_background_name,custom_background_updated_at,custom_background_dark_path,custom_background_dark_name,custom_background_dark_updated_at,items,created_at,updated_at').order('start_date',{ascending:false}),
+        client.from(TABLE).select('id,company,name,badge,start_date,end_date,is_enabled,discount_percent,theme_preset,custom_background_path,custom_background_name,custom_background_updated_at,custom_background_dark_path,custom_background_dark_name,custom_background_dark_updated_at,items,created_at,updated_at').order('start_date',{ascending:false}),
         client.from(DEFAULT_BG_TABLE).select('id,custom_background_path,custom_background_name,custom_background_updated_at,custom_background_dark_path,custom_background_dark_name,custom_background_dark_updated_at,updated_at').eq('id','default').maybeSingle()
       ]);
       if(campaignResult.error)throw campaignResult.error;
@@ -674,7 +702,7 @@
     const backgroundLabel=(c.custom_background_path||c.custom_background_dark_path)?' · Custom light/dark artwork':(theme?' · Theme: '+escapeHtml(theme.label):'');
     return '<div class="flex flex-wrap justify-between items-center gap-3 rounded-xl border border-luxury-gold/20 bg-luxury-dark/50 px-3 py-3">'+
       '<div><div class="text-sm font-semibold text-luxury-text">'+escapeHtml(c.name)+' <span class="ml-1 text-[10px] px-2 py-1 bg-luxury-accent rounded text-luxury-muted">'+escapeHtml(status)+'</span></div>'+
-      '<div class="mt-1 text-[10px] text-luxury-muted">'+escapeHtml(c.start_date)+' to '+escapeHtml(c.end_date)+' · '+campaignItems(c).length+' items'+(c.discount_percent?' · '+Number(c.discount_percent)+'% off':'')+backgroundLabel+'</div></div>'+
+      '<div class="mt-1 text-[10px] text-luxury-muted">'+escapeHtml(rules.companyOf(c)==='ALL'?'Shared':rules.companyOf(c))+' · '+escapeHtml(c.start_date)+' to '+escapeHtml(c.end_date)+' · '+campaignItems(c).length+' items'+(c.discount_percent?' · '+Number(c.discount_percent)+'% off':'')+backgroundLabel+'</div></div>'+
       '<div class="flex gap-2"><button type="button" data-sp-edit="'+escapeHtml(c.id)+'" class="text-xs rounded-lg border border-luxury-gold/20 p-2 text-luxury-gold">Edit</button>'+
       '<button type="button" data-sp-toggle="'+escapeHtml(c.id)+'" class="text-xs rounded-lg border border-luxury-gold/20 p-2 text-luxury-muted">'+(c.is_enabled?'Disable':'Enable')+'</button></div></div>';
   }
@@ -738,7 +766,7 @@
     editorBackgroundDarkUpdatedAt=c?.custom_background_dark_updated_at||null;
   }
   function editCampaign(c){
-    editing=true;editVersion=c?.updated_at||null;editId=c?.id||null;chosen=new Map(campaignItems(c||{}).map(item=>[codeOf(item.code),{code:codeOf(item.code),promo_price:item.promo_price??null}]));
+    editing=true;editVersion=c?.updated_at||null;editId=c?.id||null;chosen=new Map(campaignItems(c||{}).map(item=>[codeOf(item.code),{...item,code:codeOf(item.code),promo_price:item.promo_price??null,discount_percent:item.discount_percent??null}]));
     resetBackgroundEditor(c||null);
     if(!c&&typeof cart!=='undefined'){cart.filter(line=>line.type!=='set'&&line.item?.code).slice(0,300).forEach(line=>{const key=codeOf(line.item.code);chosen.set(key,{code:key,promo_price:null});});}
     searchQuery='';drawEditor(c||null);
@@ -749,6 +777,7 @@
     el.innerHTML='<div class="border-t border-luxury-gold/15 pt-4 mt-4 space-y-4"><h4 class="font-serif text-luxury-gold text-lg">'+(c?'Edit Campaign':'Create Campaign')+'</h4>'+
       '<form id="sp-editor-form" class="space-y-4">'+
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'+
+      '<label class="text-xs text-luxury-muted">Company<select id="sp-company" class="w-full bg-luxury-dark text-luxury-text rounded-lg border border-luxury-gold/20 px-3 py-2">'+['LPL','LPH','ALL'].map(company=>'<option value="'+company+'" '+(company===(c?.company|| (c?'ALL':'LPL'))?'selected':'')+'>'+(company==='ALL'?'Shared (LPL & LPH)':company)+'</option>').join('')+'</select></label>'+
       field('Campaign Name','sp-title',c?.name||'','text','e.g. Chinese New Year 2027')+
       field('Badge / Label','sp-badge',c?.badge||'SEASONAL OFFER','text','e.g. Lighting Week')+
       field('Start Date','sp-start',start,'date')+field('End Date','sp-end',end,'date')+
@@ -756,16 +785,22 @@
       '<label class="flex gap-2 items-center text-sm text-luxury-text"><input type="checkbox" id="sp-enabled" '+(c&&!c.is_enabled?'':'checked')+'> Enabled / Published</label>'+
       themeSelect(c?.theme_preset||'')+
       backgroundUploadControl()+'</div>'+
-      '<p class="text-xs text-luxury-muted">Dates include the full day in Cambodia time. A blank discount and blank item prices only feature products. Item prices override the campaign discount; discounts do not stack. Existing quotes keep their selected prices. Selected Interest List products are included in new campaigns.</p>'+
+      '<p class="text-xs text-luxury-muted">Dates include the full day in Cambodia time. A blank discount and blank item prices only feature products. Fixed item prices override individual discounts, then the campaign default; discounts do not stack. Existing quotes keep their selected prices. Selected Interest List products are included in new campaigns.</p>'+
       '<p class="text-[10px] text-luxury-muted">The selected seasonal background appears only while this campaign is active. If multiple themed campaigns overlap, the active campaign with the latest start date controls the showroom background.</p>'+
       '<div class="rounded-xl border border-luxury-gold/15 p-3 space-y-3">'+
-      '<div class="flex flex-wrap justify-between items-end gap-2"><label class="text-xs font-bold text-luxury-text">Select Products & Sets <span id="sp-count" class="text-luxury-gold"></span></label><span class="text-[10px] text-luxury-muted">Optional item-specific promotion prices</span></div>'+
+      '<div class="flex flex-wrap justify-between items-end gap-2"><label class="text-xs font-bold text-luxury-text">Select Products & Sets <span id="sp-count" class="text-luxury-gold"></span></label><span class="text-[10px] text-luxury-muted">Individual discounts or fixed prices</span></div>'+
       '<input id="sp-product-search" class="w-full border border-luxury-gold/20 bg-luxury-dark rounded-xl px-3 py-2.5 text-xs outline-none text-luxury-text" placeholder="Search products or saved sets" value="'+escapeHtml(searchQuery)+'">'+
+      '<div class="flex flex-wrap gap-2 items-center"><input id="sp-bulk-percent" type="number" min="0" max="100" step="0.01" aria-label="Bulk discount percent" placeholder="Discount %" class="w-28 bg-luxury-dark text-luxury-text border border-luxury-gold/20 rounded-lg px-2 py-2"><button type="button" id="sp-bulk-apply" class="text-xs text-luxury-gold border border-luxury-gold/30 rounded-lg px-3 py-2">Apply % to all selected</button><span class="text-xs text-luxury-muted">Replaces fixed prices on all selected items.</span></div>'+
       '<div id="sp-selected" class="cart-reorder-container max-h-48 overflow-y-auto space-y-1" style="overscroll-behavior-x:contain;overscroll-behavior-inline:contain"></div>'+
       '<div id="sp-product-results" class="max-h-52 overflow-y-auto space-y-1"></div></div>'+
       '<div class="flex flex-wrap gap-2 justify-end"><button type="button" id="sp-cancel-edit" class="px-4 py-2.5 border border-luxury-gold/20 rounded-lg text-xs font-bold text-luxury-muted">Cancel</button>'+
       '<button type="submit" id="sp-save" class="px-5 py-2.5 bg-luxury-gold text-slate-950 rounded-lg text-xs font-bold">Save Campaign</button></div>'+
       '</form></div>';
+    ui('sp-bulk-apply')?.addEventListener('click',()=>{
+      const value=ui('sp-bulk-percent').value.trim(),percent=Number(value);
+      if(value===''||!Number.isFinite(percent)||percent<0||percent>100){notify('Enter a discount from 0 to 100%.','error');return;}
+      chosen.forEach(item=>{item.discount_percent=percent;item.promo_price=null;});renderPicker();
+    });
     ui('sp-product-search')?.addEventListener('input',e=>{searchQuery=e.target.value;renderPicker();});
     ui('sp-theme')?.addEventListener('change',renderThemePreview);
     ui('sp-background-file')?.addEventListener('change',e=>handleBackgroundFile(e,'light'));
@@ -901,9 +936,13 @@
         return '<div class="cart-sortable-row flex gap-2 items-center justify-between bg-luxury-accent/40 rounded-lg py-1.5 px-2" data-sp-code="'+escapeHtml(item.code)+'">'+
         '<div class="cart-reorder-compact"><span class="cart-reorder-grip">⠿</span><span class="min-w-0 truncate">'+escapeHtml(itemLabel)+'</span></div>'+
         '<div class="min-w-0 flex-1"><div class="cart-reorder-trigger text-xs text-luxury-text truncate" title="Hold and drag to reorder this item"><span class="cart-reorder-grip">⠿</span>'+escapeHtml(itemLabel)+' <span class="text-[9px] text-luxury-muted">'+escapeHtml(item.code)+'</span></div></div>'+
+        '<input type="number" min="0" max="100" step="0.01" aria-label="Discount percent for '+escapeHtml(item.code)+'" data-sp-discount="'+escapeHtml(item.code)+'" value="'+escapeHtml(item.discount_percent??'')+'" placeholder="Default %" class="w-20 shrink-0 bg-luxury-card border border-luxury-gold/20 text-luxury-text text-xs rounded-lg px-2 py-1.5">'+
         '<input type="number" min="0" step="0.01" aria-label="Promotional price for '+escapeHtml(item.code)+'" data-sp-price="'+escapeHtml(item.code)+'" value="'+escapeHtml(item.promo_price??'')+'" placeholder="Promo $" class="w-24 shrink-0 bg-luxury-card border border-luxury-gold/20 text-luxury-text text-xs rounded-lg px-2 py-1.5">'+
         '<button type="button" data-sp-remove="'+escapeHtml(item.code)+'" class="text-red-500 text-xs px-1" aria-label="Remove '+escapeHtml(item.code)+'"><i class="fa-solid fa-xmark"></i></button></div>';
       }).join(''):'<div class="text-[10px] text-luxury-muted">No products or sets selected yet.</div>';
+    selected.querySelectorAll('[data-sp-discount]').forEach(el=>el.addEventListener('change',()=>{
+      const item=chosen.get(el.dataset.spDiscount);if(item)item.discount_percent=el.value.trim()===''?null:Number(el.value);
+    }));
     selected.querySelectorAll('[data-sp-price]').forEach(el=>el.addEventListener('change',()=>{
       const v=el.value.trim();
       const item=chosen.get(el.dataset.spPrice);
@@ -1041,11 +1080,11 @@
     if(!start||!end||end<start){notify('Choose valid start and end dates.','error');return;}
     if(pct!=null&&(!Number.isFinite(pct)||pct<0||pct>100)){notify('Discount must be between 0 and 100%.','error');return;}
     if(!chosen.size){notify('Select at least one product or set.','error');return;}
-    const items=[...chosen.values()].map(item=>({code:codeOf(item.code),promo_price:item.promo_price==null?null:Number(item.promo_price)}));
+    const items=[...chosen.values()].map(item=>({...item,code:codeOf(item.code),promo_price:item.promo_price==null?null:Number(item.promo_price),discount_percent:item.discount_percent==null?null:Number(item.discount_percent)}));
     if(items.some(i=>i.promo_price!=null&&(!Number.isFinite(i.promo_price)||i.promo_price<0))){
       notify('Promotional prices cannot be negative.','error');return;
     }
-    const basePayload={name,badge,start_date:start,end_date:end,is_enabled:!!ui('sp-enabled')?.checked,discount_percent:pct,theme_preset:theme,items,updated_at:new Date().toISOString()};
+    const basePayload={company:ui('sp-company')?.value||'ALL',name,badge,start_date:start,end_date:end,is_enabled:!!ui('sp-enabled')?.checked,discount_percent:pct,theme_preset:theme,items,updated_at:new Date().toISOString()};
     const validation=rules.validate(basePayload,rawProducts());if(validation){notify(validation,'error');return;}
 
     const btn=ui('sp-save');if(btn){btn.disabled=true;btn.textContent=pendingBackgroundFile||pendingBackgroundDarkFile?'Uploading backgrounds…':'Saving…';}
@@ -1133,7 +1172,7 @@
     });
   }
   window.SeasonalPromos={refresh,catalogUpdated:renderBanner,view,reset:()=>{showingAll=false;renderBanner();},setManagerMode,
-    afterAddToCart,isFeatured, get showingAll(){return showingAll;},openManager,
+    afterAddToCart,isFeatured,selectCompany,get company(){return offerCompany;}, get showingAll(){return showingAll;},openManager,
     themeChanged:applyTheme,
     openBackgroundManager:()=>openManager('background'),handleManagementToggle,requestManagementAccess,checkManagementPermission,syncManagementControlVisibility};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});
