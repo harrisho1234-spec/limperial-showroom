@@ -309,7 +309,7 @@
              '<p class="da-ref-preview-disclaimer asfour-preview-disclaimer"></p>'+
            '</div></div></div></div></div>';
    doc.body.appendChild(modal);
-   modal.addEventListener('pointerdown',e=>{if(e.target===modal)close()});
+
    modal.addEventListener('keydown',e=>{if(e.key==='Escape'){const preview=el('asfour-ref-photo-preview');if(preview&&!preview.hidden)closePhoto();else close();e.stopPropagation()}});
    el('asfour-ref-close').onclick=close;
    el('asfour-ref-search').oninput=e=>{state.query=e.target.value.trim();state.visible=PAGE_SIZE;render()};
@@ -319,7 +319,7 @@
    el('asfour-ref-more').onclick=()=>{state.visible+=PAGE_SIZE;render()};
    el('asfour-ref-refresh').onclick=load;
    el('asfour-ref-preview-close').onclick=closePhoto;
-   el('asfour-ref-photo-preview').addEventListener('pointerdown',e=>{if(e.target===el('asfour-ref-photo-preview'))closePhoto()});
+
    modal.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{state.view=button.dataset.view;render()});
  }
  function open(){

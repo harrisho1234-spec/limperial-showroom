@@ -279,7 +279,7 @@
   find('showroom-scan-quick').onclick=()=>setMode(false);
   find('showroom-scan-multi').onclick=()=>setMode(true);
   setMode(false);
-  overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+
   find('showroom-scanner-manual').onsubmit=e=>{e.preventDefault();apply(find('showroom-scanner-code').value);};
   let sessionReader=null;
   const video=overlay.querySelector('#showroom-scanner-video');

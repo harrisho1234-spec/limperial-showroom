@@ -6,17 +6,17 @@
     <title>Limperial V4</title>
     <link rel="stylesheet" href="showroom-price-visibility.css?v=V4.11.03">
     <script defer src="showroom-price-visibility.js?v=V4.11.03"></script>
-    <script defer src="app-version.js?v=V4.6.21"></script>
+    <script defer src="app-version.js?v=V4.6.22"></script>
     <link rel="stylesheet" href="deluxe-arte-price-reference.css?v=V4.11.07">
-    <script defer src="deluxe-arte-price-reference.js?v=V4.11.26"></script>
+    <script defer src="deluxe-arte-price-reference.js?v=V4.6.22"></script>
     <link rel="stylesheet" href="asfour-price-reference.css?v=V4.11.20">
     <script defer src="asfour-price-reference-config.js?v=V4.11.08"></script>
-    <script defer src="asfour-price-reference.js?v=V4.11.26"></script>
+    <script defer src="asfour-price-reference.js?v=V4.6.22"></script>
     <link rel="stylesheet" href="unified-price-reference.css?v=20261202-high-contrast1">
     <link rel="stylesheet" href="arredoluce-price-reference.css?v=V4.11.23">
-    <script defer src="arredoluce-price-reference.js?v=V4.11.26"></script>
+    <script defer src="arredoluce-price-reference.js?v=V4.6.22"></script>
     <link rel="stylesheet" href="elite-bohemia-price-reference.css?v=V4.11.28-salelist1">
-    <script defer src="elite-bohemia-price-reference.js?v=V4.11.28-completepages2"></script>
+    <script defer src="elite-bohemia-price-reference.js?v=V4.6.22"></script>
     <script defer src="unified-price-reference.js?v=V4.11.28"></script>
     <link rel="stylesheet" href="showroom-reference-search.css?v=V4.11.15">
     <script defer src="showroom-reference-search.js?v=V4.11.28-salelist1"></script>
@@ -1626,41 +1626,8 @@
         }
 
         function initSafeBackdropClose() {
-            const bindings = [
-                ['create-set-modal', () => closeCreateSetModal()],
-                ['saved-lists-modal', () => closeSavedListsModal()],
-                ['product-detail-modal', () => closeProductDetailModal()],
-                ['share-modal', () => closeShareModal()]
-            ];
-
-            bindings.forEach(([modalId, closeHandler]) => {
-                const modal = document.getElementById(modalId);
-                if (!modal || modal.dataset.safeBackdropBound === 'true') return;
-                modal.dataset.safeBackdropBound = 'true';
-
-                let pointerStartedOnBackdrop = false;
-
-                modal.addEventListener('pointerdown', (event) => {
-                    pointerStartedOnBackdrop = event.target === modal;
-                });
-
-                modal.addEventListener('pointerup', (event) => {
-                    const shouldClose = pointerStartedOnBackdrop && event.target === modal;
-                    pointerStartedOnBackdrop = false;
-                    if (shouldClose) closeHandler();
-                });
-
-                modal.addEventListener('pointercancel', () => {
-                    pointerStartedOnBackdrop = false;
-                });
-
-                // Prevent a synthetic click after selecting/dragging text from being
-                // interpreted as a backdrop close. Closing is handled by pointerup
-                // only when both pointerdown and pointerup occurred on the backdrop.
-                modal.addEventListener('click', (event) => {
-                    if (event.target === modal) event.stopPropagation();
-                });
-            });
+            // Dialogs are dismissed through their explicit controls. A text-selection
+            // drag or native dropdown can finish on the backdrop without intending to close.
         }
 
         function bootstrapDashboardEngine() {
@@ -3511,7 +3478,7 @@
                     '<span class="text-[10px] text-luxury-muted">Tap a product to replace this row</span>'+
                     '<button type="button" data-replace-close class="px-4 py-2 rounded-xl border border-luxury-gold/20 text-xs text-luxury-text">Cancel</button></div>'+
             '</div>';
-            dlg.onclick = e => {if (e.target === dlg || e.target.closest('[data-replace-close]')) closeReplaceCartItem();};
+            dlg.onclick = e => {if (e.target.closest('[data-replace-close]')) closeReplaceCartItem();};
             dlg.onkeydown = e => {if (e.key === 'Escape') {e.preventDefault();closeReplaceCartItem();}};
             const search=dlg.querySelector('#cart-replace-search');
             const brand=dlg.querySelector('#cart-replace-brand');
@@ -3831,7 +3798,7 @@
           const reset=document.createElement('button');reset.type='button';reset.className='border border-luxury-gold/40 rounded-lg px-3 py-2 text-xs';reset.textContent='Use Original Photo';reset.onclick=()=>resetInterestPhoto(key);
           const done=document.createElement('button');done.type='button';done.className='bg-luxury-gold text-luxury-dark rounded-lg px-3 py-2 text-xs font-semibold';done.textContent='Done';done.onclick=closeInterestPhotoDialog;
           actions.append(reset,done);box.append(title,note,preview,input,status,actions);dialog.appendChild(box);
-          dialog.onclick=e=>{if(e.target===dialog)closeInterestPhotoDialog()};
+
           dialog.onkeydown=e=>{if(e.key==='Escape')closeInterestPhotoDialog()};
           document.body.appendChild(dialog);input.focus();
         }
@@ -7379,16 +7346,16 @@
     <link rel="stylesheet" href="seasonal-effects.css?v=V4.6.20">
     <script src="seasonal-scheduler.js?v=V4.6.20" defer></script>
 <script src="seasonal-effects.js?v=V4.6.20" defer></script>
-    <script src="seasonal-promotions.js?v=V4.6.21-picker-gesture-guard2" defer></script>
+    <script src="seasonal-promotions.js?v=V4.6.22" defer></script>
     <script src="showroom-phase1-core.js?v=20261008-recent3days1" defer></script>
-    <script src="showroom-phase1.js?v=20261027-compact-favorites2" defer></script>
+    <script src="showroom-phase1.js?v=V4.6.22" defer></script>
     <script src="showroom-search-core.js?v=20261008-sellanalytics1" defer></script>
     <script src="showroom-selling.js?v=20261019-duplicate-rows1" defer></script>
-    <script src="showroom-analytics.js?v=20261008-sellanalytics1" defer></script>
+    <script src="showroom-analytics.js?v=V4.6.22" defer></script>
     <script src="showroom-photo-scan.js?v=20261029-photo-crop1" defer></script>
-    <script src="showroom-scanner.js?v=20261201-qr-lookup-fix2" defer></script>
+    <script src="showroom-scanner.js?v=V4.6.22" defer></script>
     <script src="showroom-qr-labels.js?v=20261201-a4-sticker-1" defer></script>
-    <script src="customer-shopping-session.js?v=20261023-session-theme2" defer></script>
+    <script src="customer-shopping-session.js?v=V4.6.22" defer></script>
     <script src="quotation-workspace.js?v=20261107-compact2" defer></script>
     <script src="quotation-table-editor.js?v=20261107-compactactions1" defer></script>
 <div id="manual-interest-modal" class="hidden fixed inset-0 z-[110] bg-black/75 p-3 overflow-auto" role="dialog" aria-modal="true"><form onsubmit="saveManualInterestItem(event)" class="max-w-lg mx-auto my-8 rounded-2xl bg-luxury-dark text-luxury-text border border-luxury-gold/40 p-5 space-y-3"><div class="flex justify-between"><h3 class="font-bold">Manual Item</h3><button type="button" onclick="closeManualInterestItem()">✕</button></div><p class="text-xs text-luxury-muted">Not in catalog · Estimated price · No stock changes</p><label class="block text-xs">Name *<input data-manual="name" required maxlength="160" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label><label class="block text-xs">Brand (optional)<input data-manual="brand" maxlength="100" placeholder="Enter brand" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label><label class="block text-xs">Code<input data-manual="code" maxlength="100" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label><div class="grid grid-cols-2 gap-2"><label class="text-xs">Quantity *<input data-manual="qty" required type="number" min="1" max="9999" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label><label class="text-xs">Estimated Price ($) *<input data-manual="price" required type="number" min="0" step=".01" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label></div><label class="block text-xs">Availability / Order Status<select data-manual="fulfillment" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"><option value="standard">Standard item (no pre-order label)</option><option value="preorder">Pre-order (show on quotation)</option></select></label><label class="block text-xs">Specifications / Notes<textarea data-manual="description" maxlength="1000" rows="3" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></textarea></label><label class="block text-xs">Product Photo (optional)<input type="file" data-manual-photo accept="image/*" onchange="selectManualPhoto(this)" class="block w-full mt-1"></label><img data-manual-preview class="hidden w-24 h-24 rounded-lg object-cover" alt="Photo preview"><button type="button" onclick="removeManualPhoto()" class="text-xs underline">Remove photo</button><button type="submit" class="w-full bg-luxury-gold text-[#171b22] rounded-lg p-3 font-bold">Save Item</button></form></div>

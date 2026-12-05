@@ -38,7 +38,7 @@ function draw(){
  (session?'<button id="session-copy" style="padding:12px;border:1px solid #bda273;border-radius:9px">Copy Follow-up</button><button id="session-end" style="padding:12px;border:1px solid #bda273;border-radius:9px">End</button>':'')+'</div><p style="font-size:11px;margin-top:10px;opacity:.7">Saved on this device only. Use the existing Showroom Visit, Save List and quotation actions for official records.</p></div>';
  document.body.appendChild(overlay);
  $('session-dismiss').onclick=()=>overlay.remove();
- overlay.onclick=e=>{if(e.target===overlay)overlay.remove()};
+
  $('session-save').onclick=()=>{
   if(!session)session={id:'session-'+Date.now(),createdAt:Date.now(),items:[]};
   session.customer=$('session-customer').value.trim();session.visitId=$('session-visit').value.trim();session.notes=$('session-notes').value.trim();

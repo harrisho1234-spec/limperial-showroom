@@ -178,7 +178,7 @@ function build(){
  '<div id="arredo-ref-preview" class="da-ref-preview" hidden><div class="da-ref-preview-dialog"><button type="button" id="arredo-ref-preview-close" class="da-ref-preview-close" aria-label="Close preview">×</button><div class="da-ref-preview-content"><div class="da-ref-preview-stage arredo-preview-stage"></div><div class="da-ref-preview-info arredo-preview-info"></div></div></div></div>'+
  '</div>';
  doc.body.appendChild(overlay);
- overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)close();if(e.target===$('arredo-ref-preview'))closePreview()});
+
  overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('arredo-ref-preview').hidden)closePreview();else close();e.stopPropagation()}});
  $('arredo-ref-close').onclick=close;$('arredo-ref-preview-close').onclick=closePreview;
  $('arredo-ref-search').oninput=e=>{state.query=e.target.value.trim();state.shown=PAGE_SIZE;render()};

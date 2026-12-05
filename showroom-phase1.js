@@ -139,9 +139,9 @@
     section.innerHTML='<header class="sp1-panel-head"><div class="sp1-panel-heading"><strong>'+esc(title)+'</strong><p>'+esc(subtitle)+'</p></div><button type="button" class="sp1-icon-button" data-sp1-close aria-label="Close">✕</button></header><div class="sp1-panel-body"></div>';
     wrap.append(section);
     section.querySelector('[data-sp1-close]').addEventListener('click',dismissModal);
-    let pressedBackdrop=false;
-    wrap.addEventListener('pointerdown',e=>pressedBackdrop=e.target===wrap);
-    wrap.addEventListener('pointerup',e=>{if(pressedBackdrop&&e.target===wrap)dismissModal();pressedBackdrop=false;});
+
+
+
     document.body.append(wrap);modal=wrap;
     return section.querySelector('.sp1-panel-body');
   }

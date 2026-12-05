@@ -1186,7 +1186,7 @@
     if(backgroundBtn)backgroundBtn.addEventListener('click',()=>openManager('background'));
     document.body.insertAdjacentHTML('beforeend',modalHtml());
     ui('sp-close')?.addEventListener('click',closeManager);
-    ui('seasonal-promo-modal')?.addEventListener('click',e=>{if(e.target.id==='seasonal-promo-modal')closeManager();});
+
     if(!client){console.warn('[Seasonal promotions] Shared client unavailable');return;}
     refresh();
     window.SeasonalEffects?.init(client);

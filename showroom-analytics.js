@@ -149,7 +149,7 @@ async function open(){
   const note=element('p','sa-note','These are product interest signals, not confirmed sales. One quotation counts each included product once per saved quotation, even across revisions. No customer information is collected.');
   content.append(controls,summary,list,note);
   panel.append(top,content);modal.append(panel);document.body.append(modal);
-  modal.addEventListener('pointerdown',e=>{if(e.target===modal)close();});
+
   load();
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&analyticsOpen)close()});

@@ -41,7 +41,7 @@ function mount(){
  '<footer class="elite-ref-footer">2025 selling prices on selected items · Reference-only (no inventory, stock quantity or cost) · Confirm finish and dimensions with original supplier catalog before ordering.</footer></div>';
  d.body.appendChild(overlay);
  $('elite-ref-close').addEventListener('click',close);
- overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
+
  $('elite-ref-search').addEventListener('input',e=>{state.query=e.target.value.trim().toLowerCase();state.shown=48;render()});
  $('elite-ref-category').addEventListener('change',e=>{state.category=e.target.value;state.shown=48;render()});
  $('elite-ref-catalog').addEventListener('change',e=>{state.source=e.target.value;state.shown=48;render()});

@@ -79,3 +79,32 @@ test('non-manager cannot open campaign editing; zero prices match cart and detai
   assert.match(w.document.getElementById('detail-modal-price').textContent,/\$0/);
  }finally{t.dom.window.close();}
 });
+
+test('campaign text selection and dropdown clicks never dismiss the editor; Close still works',async()=>{
+ const t=await setup();const {w,run}=t;try{
+  w.SeasonalPromos.setManagerMode(true);await w.SeasonalPromos.openManager();
+  w.document.querySelector('[data-sp-edit]').click();
+  const modal=w.document.getElementById('seasonal-promo-modal'),input=w.document.getElementById('sp-badge');
+  input.value='Unsaved selection';input.focus();input.setSelectionRange(0,7);
+  input.dispatchEvent(new w.MouseEvent('pointerdown',{bubbles:true}));
+  modal.dispatchEvent(new w.MouseEvent('pointerup',{bubbles:true}));
+  modal.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+  assert.equal(modal.classList.contains('hidden'),false,'drag selection must not close the campaign editor');
+  assert.equal(input.value,'Unsaved selection');
+  const company=w.document.getElementById('sp-company');company.value='LPH';company.dispatchEvent(new w.Event('change',{bubbles:true}));
+  modal.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+  assert.equal(modal.classList.contains('hidden'),false,'dropdown-generated clicks must not close the editor');
+  w.document.getElementById('sp-close').click();assert.equal(modal.classList.contains('hidden'),true);
+ }finally{t.dom.window.close();}
+});
+
+test('main editing dialogs ignore backdrop clicks and pointer gestures',async()=>{
+ const t=await setup();const {w,run}=t;try{
+  run('window.backdropCloseCount=0;closeCreateSetModal=closeSavedListsModal=closeProductDetailModal=closeShareModal=()=>window.backdropCloseCount++;initSafeBackdropClose();');
+  for(const id of ['create-set-modal','saved-lists-modal','product-detail-modal','share-modal']){
+   const modal=w.document.getElementById(id);
+   for(const type of ['pointerdown','pointerup','click'])modal.dispatchEvent(new w.MouseEvent(type,{bubbles:true}));
+  }
+  assert.equal(w.backdropCloseCount,0,'only explicit dismiss controls should close editing windows');
+ }finally{t.dom.window.close();}
+});

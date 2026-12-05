@@ -333,7 +333,7 @@
         '<footer class="da-ref-bottom"><span><i class="fa-solid fa-circle-info"></i> Photos are references from the Deluxe Arte catalog. A "Collection photo" may show another item or design. Only the USD price displayed here is used.</span>'+
           '<span class="da-ref-bottom-secondary">Not in Stock · No automatic quotation changes</span></footer>'+
       '</div>';
-    overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)close();});
+
     overlay.addEventListener('keydown',e=>{
       if(e.key==='Escape'){e.preventDefault();if(state.zoomId)closePreview();else close();return;}
       if(e.key!=='Tab')return;
@@ -346,9 +346,7 @@
     doc.body.appendChild(overlay);
     id('da-ref-close').addEventListener('click',close);
     id('da-ref-preview-close').addEventListener('click',closePreview);
-    id('da-ref-preview').addEventListener('pointerdown',e=>{
-      if(e.target===id('da-ref-preview'))closePreview();
-    });
+
     id('da-ref-results').addEventListener('click',e=>{
       const photo=e.target.closest('.da-ref-photo');
       if(!photo)return;
