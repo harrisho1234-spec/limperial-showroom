@@ -34,7 +34,7 @@ const STATIC_ASSETS = [
   './seasonal-scheduler.js?v=V4.6.20',
   './seasonal-effects.js?v=V4.6.20',
   './seasonal-effects.css?v=V4.6.20',
-  './seasonal-promotions.js?v=20261202-effects1',
+  './seasonal-promotions.js?v=20261205-campaign-reorder1',
   './assets/seasonal/international-new-year.webp',
   './assets/seasonal/chinese-new-year.webp',
   './assets/seasonal/khmer-new-year.webp',
