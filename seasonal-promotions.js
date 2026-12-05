@@ -761,7 +761,7 @@
       '<div class="rounded-xl border border-luxury-gold/15 p-3 space-y-3">'+
       '<div class="flex flex-wrap justify-between items-end gap-2"><label class="text-xs font-bold text-luxury-text">Select Products & Sets <span id="sp-count" class="text-luxury-gold"></span></label><span class="text-[10px] text-luxury-muted">Optional item-specific promotion prices</span></div>'+
       '<input id="sp-product-search" class="w-full border border-luxury-gold/20 bg-luxury-dark rounded-xl px-3 py-2.5 text-xs outline-none text-luxury-text" placeholder="Search products or saved sets" value="'+escapeHtml(searchQuery)+'">'+
-      '<div id="sp-selected" class="cart-reorder-container max-h-48 overflow-y-auto space-y-1"></div>'+
+      '<div id="sp-selected" class="cart-reorder-container max-h-48 overflow-y-auto space-y-1" style="overscroll-behavior-x:contain;overscroll-behavior-inline:contain"></div>'+
       '<div id="sp-product-results" class="max-h-52 overflow-y-auto space-y-1"></div></div>'+
       '<div class="flex flex-wrap gap-2 justify-end"><button type="button" id="sp-cancel-edit" class="px-4 py-2.5 border border-luxury-gold/20 rounded-lg text-xs font-bold text-luxury-muted">Cancel</button>'+
       '<button type="submit" id="sp-save" class="px-5 py-2.5 bg-luxury-gold text-slate-950 rounded-lg text-xs font-bold">Save Campaign</button></div>'+
@@ -938,15 +938,18 @@
       const state={
         row,container,trigger,pointerId:event.pointerId,
         startX:event.clientX,startY:event.clientY,
-        active:false,timer:null
+        active:false,cancelled:false,timer:null
       };
       selectedReorderState=state;
+      // Capture the pointer and suppress native text-drag / edge-swipe handling immediately.
+      // The delayed activation still controls when the selected item actually starts moving.
+      if(event.cancelable)event.preventDefault();
+      try{trigger.setPointerCapture(event.pointerId);}catch(_){}
       state.timer=setTimeout(()=>{
-        if(selectedReorderState!==state||!row.isConnected)return;
+        if(selectedReorderState!==state||!row.isConnected||state.cancelled)return;
         state.active=true;
         container.classList.add('cart-reordering');
         row.classList.add('cart-reorder-active');
-        try{trigger.setPointerCapture(event.pointerId);}catch(_){}
         try{if(navigator.vibrate)navigator.vibrate(18);}catch(_){}
       },event.pointerType==='mouse'?300:420);
     },true);
@@ -955,9 +958,12 @@
       const state=selectedReorderState;
       if(!state||event.pointerId!==state.pointerId)return;
       if(!state.active){
-        if(Math.abs(event.clientX-state.startX)>12||Math.abs(event.clientY-state.startY)>12){
+        // Keep the gesture inside this control even when it is not a long-press reorder.
+        // This prevents a quick horizontal drag from becoming a browser tab/back gesture.
+        if(event.cancelable)event.preventDefault();
+        if(!state.cancelled&&(Math.abs(event.clientX-state.startX)>12||Math.abs(event.clientY-state.startY)>12)){
           clearTimeout(state.timer);
-          selectedReorderState=null;
+          state.cancelled=true;
         }
         return;
       }
