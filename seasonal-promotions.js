@@ -21,6 +21,7 @@
   let campaigns=[],authorized=false,editId=null,chosen=new Map(),searchQuery='',showingAll=false;
   let loading=false, managerVisible=false, managerSection='campaigns', lastRefresh=0, ticker=null, editing=false, editVersion=null, loadError='', pendingManagerEnable=false;
   let pendingBackgroundFile=null, pendingBackgroundPreviewUrl='', pendingBackgroundMeta='', removeBackground=false;
+  let selectedReorderState=null, selectedReorderEventsBound=false;
   let pendingBackgroundDarkFile=null, pendingBackgroundDarkPreviewUrl='', pendingBackgroundDarkMeta='', removeBackgroundDark=false;
   let editorBackgroundPath='', editorBackgroundName='', editorBackgroundUpdatedAt=null;
   let editorBackgroundDarkPath='', editorBackgroundDarkName='', editorBackgroundDarkUpdatedAt=null;
@@ -760,7 +761,7 @@
       '<div class="rounded-xl border border-luxury-gold/15 p-3 space-y-3">'+
       '<div class="flex flex-wrap justify-between items-end gap-2"><label class="text-xs font-bold text-luxury-text">Select Products & Sets <span id="sp-count" class="text-luxury-gold"></span></label><span class="text-[10px] text-luxury-muted">Optional item-specific promotion prices</span></div>'+
       '<input id="sp-product-search" class="w-full border border-luxury-gold/20 bg-luxury-dark rounded-xl px-3 py-2.5 text-xs outline-none text-luxury-text" placeholder="Search products or saved sets" value="'+escapeHtml(searchQuery)+'">'+
-      '<div id="sp-selected" class="max-h-48 overflow-y-auto space-y-1"></div>'+
+      '<div id="sp-selected" class="cart-reorder-container max-h-48 overflow-y-auto space-y-1"></div>'+
       '<div id="sp-product-results" class="max-h-52 overflow-y-auto space-y-1"></div></div>'+
       '<div class="flex flex-wrap gap-2 justify-end"><button type="button" id="sp-cancel-edit" class="px-4 py-2.5 border border-luxury-gold/20 rounded-lg text-xs font-bold text-luxury-muted">Cancel</button>'+
       '<button type="submit" id="sp-save" class="px-5 py-2.5 bg-luxury-gold text-slate-950 rounded-lg text-xs font-bold">Save Campaign</button></div>'+
@@ -889,14 +890,17 @@
   function renderPicker(){
     const selected=ui('sp-selected');const results=ui('sp-product-results');
     if(!selected||!results)return;
+    bindSelectedReorderEvents();
     ui('sp-count').textContent=chosen.size+' selected';
     const known=new Map(rawProducts().filter(p=>p.code).map(p=>[codeOf(p.code),p]));
     selected.innerHTML=chosen.size?
-      '<div class="text-[10px] uppercase font-bold text-luxury-muted mb-1">Selected products & sets · promo price optional</div>'+
+      '<div class="text-[10px] uppercase font-bold text-luxury-muted mb-1">Selected products & sets · promo price optional · hold the name to reorder</div>'+
       [...chosen.values()].map(item=>{
         const prod=known.get(item.code);
-        return '<div class="flex gap-2 items-center justify-between bg-luxury-accent/40 rounded-lg py-1.5 px-2">'+
-        '<div class="min-w-0 flex-1"><div class="text-xs text-luxury-text truncate">'+escapeHtml(prod?.isSet?'SET':'PRODUCT')+' · '+escapeHtml(prod?.itemName||item.code)+' <span class="text-[9px] text-luxury-muted">'+escapeHtml(item.code)+'</span>'+'</div></div>'+
+        const itemLabel=(prod?.isSet?'SET':'PRODUCT')+' · '+(prod?.itemName||item.code);
+        return '<div class="cart-sortable-row flex gap-2 items-center justify-between bg-luxury-accent/40 rounded-lg py-1.5 px-2" data-sp-code="'+escapeHtml(item.code)+'">'+
+        '<div class="cart-reorder-compact"><span class="cart-reorder-grip">⠿</span><span class="min-w-0 truncate">'+escapeHtml(itemLabel)+'</span></div>'+
+        '<div class="min-w-0 flex-1"><div class="cart-reorder-trigger text-xs text-luxury-text truncate" title="Hold and drag to reorder this item"><span class="cart-reorder-grip">⠿</span>'+escapeHtml(itemLabel)+' <span class="text-[9px] text-luxury-muted">'+escapeHtml(item.code)+'</span></div></div>'+
         '<input type="number" min="0" step="0.01" aria-label="Promotional price for '+escapeHtml(item.code)+'" data-sp-price="'+escapeHtml(item.code)+'" value="'+escapeHtml(item.promo_price??'')+'" placeholder="Promo $" class="w-24 shrink-0 bg-luxury-card border border-luxury-gold/20 text-luxury-text text-xs rounded-lg px-2 py-1.5">'+
         '<button type="button" data-sp-remove="'+escapeHtml(item.code)+'" class="text-red-500 text-xs px-1" aria-label="Remove '+escapeHtml(item.code)+'"><i class="fa-solid fa-xmark"></i></button></div>';
       }).join(''):'<div class="text-[10px] text-luxury-muted">No products or sets selected yet.</div>';
@@ -919,6 +923,82 @@
       const k=codeOf(el.dataset.spAdd);chosen.set(k,{code:k,promo_price:null});renderPicker();
     }));
   }
+  function bindSelectedReorderEvents(){
+    if(selectedReorderEventsBound)return;
+    selectedReorderEventsBound=true;
+
+    document.addEventListener('pointerdown',event=>{
+      const trigger=event.target instanceof Element?event.target.closest('#sp-selected .cart-reorder-trigger'):null;
+      if(!trigger||!event.isPrimary||(event.pointerType==='mouse'&&event.button!==0))return;
+      const row=trigger.closest('.cart-sortable-row');
+      const container=ui('sp-selected');
+      if(!row||!container||row.parentElement!==container)return;
+      if(selectedReorderState)clearTimeout(selectedReorderState.timer);
+
+      const state={
+        row,container,trigger,pointerId:event.pointerId,
+        startX:event.clientX,startY:event.clientY,
+        active:false,timer:null
+      };
+      selectedReorderState=state;
+      state.timer=setTimeout(()=>{
+        if(selectedReorderState!==state||!row.isConnected)return;
+        state.active=true;
+        container.classList.add('cart-reordering');
+        row.classList.add('cart-reorder-active');
+        try{trigger.setPointerCapture(event.pointerId);}catch(_){}
+        try{if(navigator.vibrate)navigator.vibrate(18);}catch(_){}
+      },event.pointerType==='mouse'?300:420);
+    },true);
+
+    document.addEventListener('pointermove',event=>{
+      const state=selectedReorderState;
+      if(!state||event.pointerId!==state.pointerId)return;
+      if(!state.active){
+        if(Math.abs(event.clientX-state.startX)>12||Math.abs(event.clientY-state.startY)>12){
+          clearTimeout(state.timer);
+          selectedReorderState=null;
+        }
+        return;
+      }
+      if(event.cancelable)event.preventDefault();
+      const hit=document.elementFromPoint(event.clientX,event.clientY);
+      const targetRow=hit?.closest?.('.cart-sortable-row');
+      if(!targetRow||targetRow===state.row||targetRow.parentElement!==state.container)return;
+      const rect=targetRow.getBoundingClientRect();
+      const insertBefore=event.clientY<rect.top+rect.height/2;
+      if(insertBefore)state.container.insertBefore(state.row,targetRow);
+      else state.container.insertBefore(state.row,targetRow.nextSibling);
+
+      const box=state.container.getBoundingClientRect();
+      if(event.clientY<box.top+28)state.container.scrollTop-=12;
+      else if(event.clientY>box.bottom-28)state.container.scrollTop+=12;
+    },{capture:true,passive:false});
+
+    const finishReorder=event=>{
+      const state=selectedReorderState;
+      if(!state||(event&&event.pointerId!==state.pointerId))return;
+      clearTimeout(state.timer);
+      selectedReorderState=null;
+      state.container.classList.remove('cart-reordering');
+      state.row.classList.remove('cart-reorder-active');
+      if(!state.active)return;
+
+      const reordered=new Map();
+      Array.from(state.container.querySelectorAll(':scope > .cart-sortable-row')).forEach(row=>{
+        const key=String(row.dataset.spCode||'');
+        if(key&&chosen.has(key))reordered.set(key,chosen.get(key));
+      });
+      chosen.forEach((item,key)=>{if(!reordered.has(key))reordered.set(key,item);});
+      chosen=reordered;
+    };
+    document.addEventListener('pointerup',finishReorder,true);
+    document.addEventListener('pointercancel',finishReorder,true);
+    document.addEventListener('contextmenu',event=>{
+      if(event.target instanceof Element&&event.target.closest('#sp-selected.cart-reordering'))event.preventDefault();
+    },true);
+  }
+
   function backgroundExtension(file){
     if(file?.type==='image/png')return 'png';
     if(file?.type==='image/webp')return 'webp';
