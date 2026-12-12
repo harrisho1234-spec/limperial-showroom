@@ -35,12 +35,9 @@ function resolve(value,items=catalog()){
  if(byCode.length===1)return byCode[0];
  return null; // Do not guess when duplicate product codes are indistinguishable.
 }
-const allowed=()=>window.LImperialShowroomAuth?.allowed===true;
-async function printAllowed(){
- if(!allowed())return false;
- try{return ['admin','super_admin'].includes(await window.LImperialShowroomAuth.getCurrentRole())}
- catch(_){return false}
-}
+// Any verified Showroom account may print catalog labels. No role is elevated.
+const printAllowed=()=>window.LImperialShowroomAuth?.allowed===true;
+const signInRequired='Sign in to L’Imperial Showroom to print QR labels.';
 let selected=new Set(),filtered=[],page=0,visible=[],libPromise=null,root=null;
 function notify(message,error){if(typeof window.showNotification==='function')window.showNotification(message,error?'error':'info');else alert(message)}
 async function loadQrLibrary(){
@@ -84,7 +81,7 @@ function render(){
  root.querySelector('#qr-manager-next').disabled=page>=maxPage;
 }
 async function open(){
- if(!(await printAllowed()))return notify('Only Admin and Super Admin may print QR labels.',true);
+ if(!printAllowed())return notify(signInRequired,true);
  document.getElementById('showroom-qr-manager')?.remove();
  window.ShowroomScannerStop?.(); // Do not leave camera running behind label manager.
  const overlay=document.createElement('div');
@@ -141,6 +138,7 @@ function updatePrintLabel(){
  }
 }
 function startPrint(keys){
+ if(!printAllowed())return notify(signInRequired,true);
  if(!keys.length)return notify('Choose at least one product.',true);
  // Open synchronously from the click gesture to avoid popup blockers after
  // permission checks and QR-image generation have awaited.
@@ -155,7 +153,7 @@ function startPrint(keys){
  });
 }
 async function printKeys(keys,printWindow){
- if(!(await printAllowed())){printWindow.close();return notify('Only Admin and Super Admin may print.',true);}
+ if(!printAllowed()){printWindow.close();return notify(signInRequired,true);}
  const all=productsWithCodes();
  const byKey=new Map(all.map(item=>[item.key,item.p]));
  const items=keys.map(k=>byKey.get(String(k))).filter(Boolean);
@@ -218,9 +216,9 @@ async function printKeys(keys,printWindow){
  })));
  if(!printWindow.closed){printWindow.focus();printWindow.print()}
 }
-async function attach(scanner){
+function attach(scanner){
  if(!scanner||scanner.querySelector('#showroom-qr-manage'))return;
- if(!(await printAllowed())||!scanner.isConnected)return;
+ if(!printAllowed()||!scanner.isConnected)return;
  const button=document.createElement('button');
  button.id='showroom-qr-manage';button.type='button';
  button.textContent='QR Label Manager';
