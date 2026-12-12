@@ -37,19 +37,35 @@ test('new QR resolves by sole code match even after brand/name updates',()=>{
  const updated={...products[2],itemName:'Updated crystal lamp',brand:'Asfour Crystal'};
  assert.equal(ctx.ShowroomQrLabels.resolve(old,[updated]),updated);
 });
-test('manager cannot print, printing requires authenticated Admin or Super Admin',()=>{
- assert.match(script,/\['admin','super_admin'\]\.includes/);
- assert.match(script,/getCurrentRole\(\)/);
- assert.match(script,/if\(!\(await printAllowed\(\)\)\)/);
- const auth=fs.readFileSync(path.join(base,'showroom-employee-auth.js'),'utf8');
- assert.match(auth,/client\.rpc\('current_app_role'\)/);
+test('all signed-in Showroom roles see the label manager; guests cannot open it',async()=>{
+ for(const role of ['sales','manager','accountant','warehouse','admin','super_admin',null]){
+  const {ctx}=app();
+  const allowed=role!==null;
+  ctx.LImperialShowroomAuth={allowed,getCurrentRole(){assert.fail('Label printing must not look up or require a role')}};
+  ctx.document.createElement=()=>({style:{},addEventListener(){}});
+  let button=null;
+  const scanner={isConnected:true,querySelector(selector){
+   if(selector==='#showroom-qr-manage')return button;
+   assert.equal(selector,'#showroom-scanner-manual');
+   return {insertAdjacentElement(position,node){assert.equal(position,'afterend');button=node}};
+  }};
+  await ctx.ShowroomQrLabels.attach(scanner);
+  assert.equal(button?.textContent,allowed?'QR Label Manager':undefined,role);
+  if(!allowed){
+   ctx.showNotification=(message,type)=>{assert.match(message,/Sign in/);assert.equal(type,'error')};
+   await ctx.ShowroomQrLabels.open();
+  }
+ }
 });
 test('existing scanner is preserved and new labels are decoded before lookup',()=>{
  assert.match(scanner,/window\.ShowroomQrLabels\?\.resolve\(raw\)/);
  assert.match(scanner,/decoded\|\|ownCodeMatches\(raw\)\[0\]/);
  assert.match(scanner,/window\.ShowroomQrLabels\?\.attach\(overlay\)/);
  assert.match(scanner,/window\.ZXing\?\.BrowserMultiFormatReader/);
- assert.match(html,/showroom-qr-labels\.js\?v=20261201-a4-sticker-1/);
+ const sw=fs.readFileSync(path.join(base,'sw.js'),'utf8');
+ const asset=html.match(/src="(showroom-qr-labels\.js\?v=[^"]+)"/)?.[1];
+ assert.ok(asset,'HTML must load a versioned QR label script');
+ assert.ok(sw.includes("'./"+asset+"'"),'the service worker caches that same script version');
 });
 
 test('exact reported Arredoluce printed QR decodes before product code lookup',()=>{
