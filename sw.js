@@ -1,10 +1,10 @@
 // Limperial Luxury Showroom Service Worker - V26 Tablet/Laptop Workspace
-const CACHE_NAME = 'limperial-v4-app-4-6-24';
+const CACHE_NAME = 'limperial-v4-app-4-6-25';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './app-version.js?v=V4.6.24',
+  './app-version.js?v=V4.6.25',
   './deluxe-arte-price-reference.js?v=V4.6.22',
   './deluxe-arte-price-reference.css?v=V4.11.07',
   './assets/price-reference/deluxe-arte-photo-map.json',

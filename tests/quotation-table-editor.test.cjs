@@ -171,7 +171,7 @@ test('catalog search filters existing products and adds as a separate quotation 
 });
 test('export and print use a scrubbed copy that excludes all editable table controls',()=>{
  assert.match(index,/QuotationTableEditor\?\.cleanClone\(exportPaper\)/);
- assert.match(index,/QuotationTableEditor\?\.cleanClone\(previewPaper\.cloneNode\(true\)\)/);
+ assert.match(index,/const printPaper = previewPaper\.cloneNode\(true\);\s*window\.QuotationTableEditor\?\.cleanClone\(printPaper\);/);
  assert.match(src,/\.qtable-action-row,\.qtable-panel-row,\.qtable-cell-tools/);
  assert.match(css,/@media print/);
  const deleted=[];

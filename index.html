@@ -6,7 +6,7 @@
     <title>Limperial V4</title>
     <link rel="stylesheet" href="showroom-price-visibility.css?v=V4.11.03">
     <script defer src="showroom-price-visibility.js?v=V4.11.03"></script>
-    <script defer src="app-version.js?v=V4.6.24"></script>
+    <script defer src="app-version.js?v=V4.6.25"></script>
     <link rel="stylesheet" href="deluxe-arte-price-reference.css?v=V4.11.07">
     <script defer src="deluxe-arte-price-reference.js?v=V4.6.22"></script>
     <link rel="stylesheet" href="asfour-price-reference.css?v=V4.11.20">
@@ -7032,6 +7032,50 @@
         }
 
         
+        function prepareDocumentImages(root, timeoutMs = 7000) {
+            const images = Array.from(root.querySelectorAll('img'));
+            if (!images.length) return Promise.resolve(0);
+            return new Promise(resolve => {
+                const listeners = new Map();
+                let timer;
+                function finish() {
+                    clearTimeout(timer);
+                    for (const [img, listener] of listeners) {
+                        img.removeEventListener('load', listener);
+                        img.removeEventListener('error', listener);
+                    }
+                    let missing = 0;
+                    for (const img of images) {
+                        if (img.complete && img.naturalWidth > 0) continue;
+                        const placeholder = img.ownerDocument.createElement('span');
+                        placeholder.dataset.documentImageUnavailable = 'true';
+                        placeholder.style.cssText = img.style.cssText;
+                        placeholder.style.setProperty('display', 'block');
+                        placeholder.style.setProperty('min-height', '16px');
+                        placeholder.style.setProperty('font-size', '10px');
+                        placeholder.style.setProperty('text-align', 'center');
+                        placeholder.textContent = img.alt ? img.alt + ' unavailable' : 'Photo unavailable';
+                        img.replaceWith(placeholder);
+                        missing++;
+                    }
+                    resolve(missing);
+                }
+                function check() {
+                    if (images.every(img => img.complete)) finish();
+                }
+                // Work on output copies only. The live preview and catalog can stay lazy.
+                for (const img of images) {
+                    img.loading = 'eager';
+                    img.decoding = 'sync';
+                    listeners.set(img, check);
+                    img.addEventListener('load', check);
+                    img.addEventListener('error', check);
+                }
+                timer = setTimeout(finish, timeoutMs);
+                check();
+            });
+        }
+
         async function exportDocumentAsImage() {
             if (!requirePermanentQuotationNumber('export it')) return;
             const previewPaper = document.getElementById('quotation-live-paper');
@@ -7090,19 +7134,16 @@
 
                 exportPaper.querySelectorAll('.col-resizer-handle, .row-resizer-handle, .table-vertical-resizer-handle').forEach(el => el.remove());
 
-                const images = Array.from(exportPaper.querySelectorAll('img'));
-                await Promise.all(images.map(img => new Promise(resolve => {
-                    if (img.complete && img.naturalWidth > 0) return resolve();
-                    const done = () => { img.removeEventListener('load', done); img.removeEventListener('error', done); resolve(); };
-                    img.addEventListener('load', done, { once: true });
-                    img.addEventListener('error', done, { once: true });
-                    setTimeout(done, 5000);
-                })));
+                const missingPhotos = await prepareDocumentImages(exportPaper);
+                if (missingPhotos) {
+                    showNotification(`${missingPhotos} document photo(s) unavailable. Check the image before sharing.`, 'warning');
+                }
 
                 const canvas = await html2canvas(exportPaper, {
                     scale: Math.max(2, Math.min(3, window.devicePixelRatio || 1)),
                     useCORS: true,
                     allowTaint: false,
+                    imageTimeout: 7000,
                     backgroundColor: '#ffffff',
                     logging: false,
                     width: exportWidth,
@@ -7170,7 +7211,14 @@
         function printProposal() {
             if (!requirePermanentQuotationNumber('print or issue it')) return;
             const previewPaper = document.getElementById('quotation-live-paper');
-            const previewContent = (window.QuotationTableEditor?.cleanClone(previewPaper.cloneNode(true)) || previewPaper).innerHTML;
+            if (!previewPaper) { showNotification('Document preview is not available.', 'error'); return; }
+            const printPaper = previewPaper.cloneNode(true);
+            window.QuotationTableEditor?.cleanClone(printPaper);
+            printPaper.querySelectorAll('img').forEach(img => {
+                img.loading = 'eager';
+                img.decoding = 'sync';
+            });
+            const previewContent = printPaper.innerHTML;
             const currentPaperWidth = previewPaper.style.width || '100%';
             const customerName = document.getElementById('quote-customer-input').value.trim() || "Customer";
             const dateInputEl = document.getElementById('quote-date-input');
@@ -7188,10 +7236,11 @@
             const pdfDocTitle = `${customerName}_${docTypeLabel}_${formattedDate}`;
 
             const printWindow = window.open('', '_blank');
+            if (!printWindow) { showNotification('Allow pop-ups to print or save as PDF.', 'warning'); return; }
             printWindow.document.write(`
                 <html>
                 <head>
-                    <title>${pdfDocTitle}</title>
+                    <title>Document</title>
                     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Battambang:wght@400;700&display=swap" rel="stylesheet">
                     <style>
                         @page { size: A4 portrait; margin: 15mm; }
@@ -7203,30 +7252,14 @@
                 </head>
                 <body>
                     <div class="print-container">${previewContent}</div>
-                    <script>
-                        window.onload = function() {
-                            const images = document.getElementsByTagName('img');
-                            let loadedCount = 0;
-                            const totalImages = images.length;
-                            function triggerPrint() { setTimeout(() => { window.print(); }, 600); }
-                            if (totalImages === 0) triggerPrint();
-                            else {
-                                for (let i = 0; i < totalImages; i++) {
-                                    if (images[i].complete) {
-                                        loadedCount++;
-                                        if (loadedCount === totalImages) triggerPrint();
-                                    } else {
-                                        images[i].onload = function() { loadedCount++; if (loadedCount === totalImages) triggerPrint(); };
-                                        images[i].onerror = function() { loadedCount++; if (loadedCount === totalImages) triggerPrint(); };
-                                    }
-                                }
-                            }
-                        }
-                    <\/script>
                 </body>
                 </html>
             `);
             printWindow.document.close();
+            printWindow.document.title = pdfDocTitle;
+            prepareDocumentImages(printWindow.document.body).then(() => {
+                if (!printWindow.closed) printWindow.print();
+            });
         }
 
         function initColResize(e, colKey) {
