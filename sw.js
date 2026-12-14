@@ -1,10 +1,10 @@
 // Limperial Luxury Showroom Service Worker - V26 Tablet/Laptop Workspace
-const CACHE_NAME = 'limperial-v4-app-4-6-23';
+const CACHE_NAME = 'limperial-v4-app-4-6-24';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './app-version.js?v=V4.6.23',
+  './app-version.js?v=V4.6.24',
   './deluxe-arte-price-reference.js?v=V4.6.22',
   './deluxe-arte-price-reference.css?v=V4.11.07',
   './assets/price-reference/deluxe-arte-photo-map.json',
@@ -113,8 +113,33 @@ self.addEventListener('fetch', (event) => {
   const isPhotoIndex = requestUrl.origin === self.location.origin &&
     requestUrl.pathname.endsWith('/assets/photo-index.json');
 
-  // Keep HTML network-first so a normal refresh can retrieve a published update.
-  // The cached HTML remains the offline fallback.
+  // Give a normal navigation a short head start to load the current release.
+  // If a returning device has a saved shell, do not wait on a stalled connection.
+  if (isDocument && requestUrl.origin === self.location.origin) {
+    const cached = caches.open(CACHE_NAME).then(cache => cache.match(request).then(hit => hit || cache.match('./index.html'))).catch(() => undefined);
+    const network = fetch(request).then(response => {
+      if (response.ok) {
+        const copy = response.clone();
+        const cacheWrite = caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
+        return { response, cacheWrite };
+      }
+      return { response };
+    }).catch(() => null);
+    event.waitUntil(network.then(result => result?.cacheWrite));
+    let timer;
+    const deadline = new Promise(resolve => { timer = setTimeout(() => resolve(null), 1800); });
+    event.respondWith((async () => {
+      const first = await Promise.race([network, deadline]);
+      clearTimeout(timer);
+      if (first && first.response.status < 500) return first.response;
+      const fallback = await cached;
+      if (fallback) return fallback;
+      const eventual = first || await network;
+      return eventual?.response || Response.error();
+    })());
+    return;
+  }
+
   if (isDocument || isPhotoIndex) {
     event.respondWith(
       fetch(request)
