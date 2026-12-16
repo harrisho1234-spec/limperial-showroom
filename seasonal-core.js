@@ -61,12 +61,12 @@
       result.pricePromotion = String(target);
     } else target = null;
     result._seasonalCampaign = {id:match.campaign.id, company:companyOf(match.campaign), title:match.campaign.name,
-      badge:match.campaign.badge || 'SEASONAL OFFER', actualPromoPrice:target};
+      badge:match.campaign.name + (match.campaign.discount_percent == null ? '' : ' ' + match.campaign.discount_percent + '%'), actualPromoPrice:target};
     return result;
   }
   function validate(payload, products) {
     if (payload.company != null && !['ALL','LPL','LPH'].includes(payload.company)) return 'Choose LPL, LPH or Shared offers.';
-    if (payload.name.length < 2 || payload.name.length > 120 || payload.badge.length > 40) return 'Enter a campaign name (2–120 characters) and a badge of at most 40 characters.';
+    if (payload.name.length < 2 || payload.name.length > 120) return 'Enter a campaign name (2–120 characters).';
     const validDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
     if (!validDate(payload.start_date) || !validDate(payload.end_date) || payload.end_date < payload.start_date) return 'Choose valid start and end dates.';
     if (payload.discount_percent !== null && (!Number.isFinite(payload.discount_percent) || payload.discount_percent < 0 || payload.discount_percent > 100)) return 'Discount must be between 0 and 100%.';
