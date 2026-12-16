@@ -1789,6 +1789,38 @@
             try { localStorage.setItem(CREATED_SETS_LOCAL_KEY, JSON.stringify(Array.isArray(list) ? list : [])); } catch (e) {}
         }
 
+        function getCreatedSetDiscountValue(record) {
+            if (!record || typeof record !== 'object') return null;
+            const hasValue = value => value !== undefined && value !== null && String(value).trim() !== '';
+
+            // Column I is authoritative. Check it before legacy discount fields so
+            // an empty or outdated discount property cannot hide the sheet value.
+            const columnIValues = [
+                record.columnI, record.colI, record['Column I'], record['Column 9'],
+                record.I, record.i,
+                Array.isArray(record.row) ? record.row[8] : undefined,
+                Array.isArray(record.values) ? record.values[8] : undefined,
+                Array.isArray(record.cells) ? record.cells[8] : undefined,
+                record.discountPercent, record.discount_percent,
+                record.discountPct, record.discount_pct, record.discount
+            ];
+            let value = columnIValues.find(hasValue);
+
+            // Also accept the sheet header itself, e.g. "Discount (%)".
+            if (!hasValue(value)) {
+                const discountKey = Object.keys(record).find(key => {
+                    const normalizedKey = String(key).toLowerCase().replace(/[^a-z0-9]/g, '');
+                    return ['discount', 'discountpercent', 'discountpct', 'columni', 'coli', 'column9', 'col9'].includes(normalizedKey)
+                        && hasValue(record[key]);
+                });
+                if (discountKey) value = record[discountKey];
+            }
+
+            // Google Sheets cell objects may wrap the numeric value.
+            if (value && typeof value === 'object') value = value.v ?? value.value ?? value.formattedValue ?? null;
+            return hasValue(value) ? value : null;
+        }
+
         function normalizeCreatedSetRecord(record) {
             if (!record || !record.id) return null;
             const items = Array.isArray(record.items) ? record.items.map(item => ({
@@ -1798,10 +1830,9 @@
                 itemSnapshot: cloneForStorage(item.itemSnapshot || item.item || null)
             })).filter(item => item.itemId || item.itemSnapshot) : [];
             // The set discount is maintained manually in Created Sets sheet column I.
-            // Apps Script should expose that cell as record.discount (or one of the aliases below).
-            const rawSetDiscount = record.discount ?? record.discountPercent ?? record.discount_percent ?? record.columnI ?? record.colI;
-            const parsedSetDiscount = rawSetDiscount == null || rawSetDiscount === ''
-                ? null : Number(String(rawSetDiscount).replace('%', '').trim());
+            const rawSetDiscount = getCreatedSetDiscountValue(record);
+            const parsedSetDiscount = rawSetDiscount == null
+                ? null : Number(String(rawSetDiscount).replace(/%/g, '').replace(/,/g, '').trim());
             return {
                 id: String(record.id),
                 name: String(record.name || record.setName || 'Unnamed Set').trim() || 'Unnamed Set',
