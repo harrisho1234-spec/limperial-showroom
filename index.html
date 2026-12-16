@@ -725,7 +725,7 @@
     <div id="create-set-modal" class="fixed inset-0 bg-black/90 z-[70] backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
         <div class="bg-luxury-card border border-luxury-gold/25 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300" id="create-set-modal-container">
             <div class="p-4 bg-luxury-accent/50 border-b border-luxury-gold/15 flex items-center justify-between"><div class="flex items-center space-x-2"><i class="fa-solid fa-square-plus text-luxury-gold"></i><h3 class="font-serif text-base text-luxury-gold font-semibold">Create Reusable Set</h3></div><button onclick="closeCreateSetModal()" class="p-1 text-luxury-muted hover:text-luxury-text"><i class="fa-solid fa-xmark text-lg"></i></button></div>
-            <div class="p-5 space-y-4"><p class="text-xs text-luxury-soft">Save the selected items as a reusable catalog Set. Each component keeps its original inventory information.</p><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Set Name</label><input type="text" id="create-set-name-input" maxlength="120" placeholder="e.g. Milano Living Set" class="w-full bg-luxury-dark border border-luxury-gold/20 focus:border-luxury-gold rounded-xl px-4 py-2.5 text-sm text-luxury-text outline-none"></div><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Price</label><div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-luxury-gold font-bold text-sm">$</span><input type="number" id="create-set-price-input" min="0" step="0.01" placeholder="0" class="w-full bg-luxury-dark border border-luxury-gold/20 focus:border-luxury-gold rounded-xl pl-8 pr-4 py-2.5 text-sm text-luxury-text outline-none"></div></div><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Discount (%)</label><div class="relative"><input type="number" id="create-set-discount-input" min="0" max="100" step="0.01" value="0" placeholder="0" class="w-full bg-luxury-dark border border-luxury-gold/20 focus:border-luxury-gold rounded-xl px-4 py-2.5 text-sm text-luxury-text outline-none"><span class="absolute right-3 top-1/2 -translate-y-1/2 text-luxury-gold font-bold text-sm">%</span></div><p class="mt-1 text-[9px] text-luxury-muted">Discount is applied to the actual set price.</p></div><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Upload Set Photo</label><input type="file" id="create-set-photo-input" accept="image/*" onchange="handleCreateSetPhotoChange(event)" class="w-full bg-luxury-dark border border-luxury-gold/20 rounded-xl px-3 py-2 text-xs text-luxury-text file:mr-3 file:rounded-lg file:border-0 file:bg-luxury-gold file:px-3 file:py-1.5 file:text-[#0a0f19] file:font-bold"><div id="create-set-photo-preview-wrap" class="hidden mt-3 rounded-xl overflow-hidden border border-luxury-gold/15 bg-luxury-dark h-36 flex items-center justify-center"><img id="create-set-photo-preview" src="" alt="Set preview" class="max-w-full max-h-full object-contain"></div><div id="create-set-photo-name" class="mt-1.5 text-[9px] text-luxury-muted truncate"></div></div><div id="create-set-saving-state" class="hidden rounded-xl border border-luxury-gold/15 bg-luxury-accent/30 p-3 text-center"><div class="w-7 h-7 mx-auto rounded-full border-2 border-luxury-gold/15 border-t-luxury-gold animate-spin"></div><div class="mt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-luxury-gold">Saving Set…</div></div><div class="grid grid-cols-2 gap-2 pt-1"><button onclick="closeCreateSetModal()" class="py-2.5 bg-luxury-lightBg hover:bg-luxury-accent text-luxury-soft border border-luxury-gold/10 rounded-xl text-xs font-bold uppercase tracking-wider">Cancel</button><button id="create-set-submit-btn" onclick="submitCreateReusableSet()" class="py-2.5 bg-gradient-to-r from-luxury-gold to-amber-600 hover:from-luxury-goldHover text-[#0a0f19] rounded-xl text-xs font-bold uppercase tracking-wider">Create Set</button></div></div>
+            <div class="p-5 space-y-4"><p class="text-xs text-luxury-soft">Save the selected items as a reusable catalog Set. Each component keeps its original inventory information.</p><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Set Name</label><input type="text" id="create-set-name-input" maxlength="120" placeholder="e.g. Milano Living Set" class="w-full bg-luxury-dark border border-luxury-gold/20 focus:border-luxury-gold rounded-xl px-4 py-2.5 text-sm text-luxury-text outline-none"></div><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Price</label><div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-luxury-gold font-bold text-sm">$</span><input type="number" id="create-set-price-input" min="0" step="0.01" placeholder="0" class="w-full bg-luxury-dark border border-luxury-gold/20 focus:border-luxury-gold rounded-xl pl-8 pr-4 py-2.5 text-sm text-luxury-text outline-none"></div></div><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Upload Set Photo</label><input type="file" id="create-set-photo-input" accept="image/*" onchange="handleCreateSetPhotoChange(event)" class="w-full bg-luxury-dark border border-luxury-gold/20 rounded-xl px-3 py-2 text-xs text-luxury-text file:mr-3 file:rounded-lg file:border-0 file:bg-luxury-gold file:px-3 file:py-1.5 file:text-[#0a0f19] file:font-bold"><div id="create-set-photo-preview-wrap" class="hidden mt-3 rounded-xl overflow-hidden border border-luxury-gold/15 bg-luxury-dark h-36 flex items-center justify-center"><img id="create-set-photo-preview" src="" alt="Set preview" class="max-w-full max-h-full object-contain"></div><div id="create-set-photo-name" class="mt-1.5 text-[9px] text-luxury-muted truncate"></div></div><div id="create-set-saving-state" class="hidden rounded-xl border border-luxury-gold/15 bg-luxury-accent/30 p-3 text-center"><div class="w-7 h-7 mx-auto rounded-full border-2 border-luxury-gold/15 border-t-luxury-gold animate-spin"></div><div class="mt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-luxury-gold">Saving Set…</div></div><div class="grid grid-cols-2 gap-2 pt-1"><button onclick="closeCreateSetModal()" class="py-2.5 bg-luxury-lightBg hover:bg-luxury-accent text-luxury-soft border border-luxury-gold/10 rounded-xl text-xs font-bold uppercase tracking-wider">Cancel</button><button id="create-set-submit-btn" onclick="submitCreateReusableSet()" class="py-2.5 bg-gradient-to-r from-luxury-gold to-amber-600 hover:from-luxury-goldHover text-[#0a0f19] rounded-xl text-xs font-bold uppercase tracking-wider">Create Set</button></div></div>
         </div>
     </div>
 
@@ -1797,11 +1797,16 @@
                 discount: Math.max(0, Number(item.discount) || 0),
                 itemSnapshot: cloneForStorage(item.itemSnapshot || item.item || null)
             })).filter(item => item.itemId || item.itemSnapshot) : [];
+            // The set discount is maintained manually in Created Sets sheet column I.
+            // Apps Script should expose that cell as record.discount (or one of the aliases below).
+            const rawSetDiscount = record.discount ?? record.discountPercent ?? record.discount_percent ?? record.columnI ?? record.colI;
+            const parsedSetDiscount = rawSetDiscount == null || rawSetDiscount === ''
+                ? null : Number(String(rawSetDiscount).replace('%', '').trim());
             return {
                 id: String(record.id),
                 name: String(record.name || record.setName || 'Unnamed Set').trim() || 'Unnamed Set',
                 price: Math.max(0, Number(record.price) || 0),
-                discount: Math.max(0, Math.min(100, Number(record.discount) || 0)),
+                ...(Number.isFinite(parsedSetDiscount) ? { discount: Math.max(0, Math.min(100, parsedSetDiscount)) } : {}),
                 photoUrl: String(record.photoUrl || record.imgLink || '').trim(),
                 createdAt: record.createdAt || new Date().toISOString(),
                 status: String(record.status || 'Active'),
@@ -1882,7 +1887,7 @@
             });
 
             const actualSetPrice = normalized.price;
-            const setDiscount = normalized.discount;
+            const setDiscount = Math.max(0, Math.min(100, Number(normalized.discount) || 0));
             const offerSetPrice = Math.round((actualSetPrice * (1 - setDiscount / 100) + Number.EPSILON) * 100) / 100;
 
             return {
@@ -2069,11 +2074,9 @@
             pendingCreateSetPhotoDataUrl = '';
             const nameInput = document.getElementById('create-set-name-input');
             const priceInput = document.getElementById('create-set-price-input');
-            const discountInput = document.getElementById('create-set-discount-input');
             const photoInput = document.getElementById('create-set-photo-input');
             if (nameInput) nameInput.value = '';
             if (priceInput) priceInput.value = '';
-            if (discountInput) discountInput.value = '0';
             if (photoInput) photoInput.value = '';
             const previewWrap = document.getElementById('create-set-photo-preview-wrap');
             const preview = document.getElementById('create-set-photo-preview');
@@ -2137,10 +2140,8 @@
             if (selectedItems.length < 2) { showNotification('Please select at least 2 items to create a Set.', 'error'); return; }
             const name = document.getElementById('create-set-name-input')?.value.trim() || '';
             const price = parseFloat(document.getElementById('create-set-price-input')?.value || '');
-            const discount = parseFloat(document.getElementById('create-set-discount-input')?.value || '0');
             if (!name) { showNotification('Please enter a Set Name.', 'error'); return; }
             if (!Number.isFinite(price) || price < 0) { showNotification('Please enter a valid Set Price.', 'error'); return; }
-            if (!Number.isFinite(discount) || discount < 0 || discount > 100) { showNotification('Please enter a Discount between 0 and 100%.', 'error'); return; }
             if (!pendingCreateSetPhotoDataUrl) { showNotification('Please upload a Set Photo.', 'error'); return; }
 
             const submitBtn = document.getElementById('create-set-submit-btn');
@@ -2153,7 +2154,6 @@
                     id: 'SET-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase(),
                     name,
                     price,
-                    discount,
                     photoUrl: photoDataUrl,
                     createdAt: new Date().toISOString(),
                     status: 'Active',
