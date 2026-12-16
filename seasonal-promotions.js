@@ -780,7 +780,6 @@
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'+
       '<label class="text-xs text-luxury-muted">Company<select id="sp-company" class="w-full bg-luxury-dark text-luxury-text rounded-lg border border-luxury-gold/20 px-3 py-2">'+['LPL','LPH','ALL'].map(company=>'<option value="'+company+'" '+(company===(c?.company|| (c?'ALL':'LPL'))?'selected':'')+'>'+(company==='ALL'?'Shared (LPL & LPH)':company)+'</option>').join('')+'</select></label>'+
       field('Campaign Name','sp-title',c?.name||'','text','e.g. Chinese New Year 2027')+
-      field('Badge / Label','sp-badge',c?.badge||'SEASONAL OFFER','text','e.g. Lighting Week')+
       field('Start Date','sp-start',start,'date')+field('End Date','sp-end',end,'date')+
       field('Discount % (optional)','sp-percent',c?.discount_percent??'','number','e.g. 20')+
       '<label class="flex gap-2 items-center text-sm text-luxury-text"><input type="checkbox" id="sp-enabled" '+(c&&!c.is_enabled?'':'checked')+'> Enabled / Published</label>'+
@@ -1108,12 +1107,12 @@
   async function saveCampaign(e){
     e.preventDefault();if(!authorized)return;
     const name=ui('sp-title')?.value.trim()||'';
-    const badge=ui('sp-badge')?.value.trim()||'SEASONAL OFFER';
     const start=ui('sp-start')?.value||'',end=ui('sp-end')?.value||'';
     const pv=ui('sp-percent')?.value.trim()||'';
     const pct=pv===''?null:Number(pv);
+    const badge=name+(pct==null?'':' '+pct+'%');
     const theme=ui('sp-theme')?.value||null;
-    if(name.length<2||name.length>120||badge.length>40){notify('Enter a campaign name and a badge of at most 40 characters.','error');return;}
+    if(name.length<2||name.length>120){notify('Enter a campaign name (2–120 characters).','error');return;}
     if(!start||!end||end<start){notify('Choose valid start and end dates.','error');return;}
     if(pct!=null&&(!Number.isFinite(pct)||pct<0||pct>100)){notify('Discount must be between 0 and 100%.','error');return;}
     if(!chosen.size){notify('Select at least one product or set.','error');return;}
