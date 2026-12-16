@@ -725,7 +725,7 @@
     <div id="create-set-modal" class="fixed inset-0 bg-black/90 z-[70] backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
         <div class="bg-luxury-card border border-luxury-gold/25 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300" id="create-set-modal-container">
             <div class="p-4 bg-luxury-accent/50 border-b border-luxury-gold/15 flex items-center justify-between"><div class="flex items-center space-x-2"><i class="fa-solid fa-square-plus text-luxury-gold"></i><h3 class="font-serif text-base text-luxury-gold font-semibold">Create Reusable Set</h3></div><button onclick="closeCreateSetModal()" class="p-1 text-luxury-muted hover:text-luxury-text"><i class="fa-solid fa-xmark text-lg"></i></button></div>
-            <div class="p-5 space-y-4"><p class="text-xs text-luxury-soft">Save the selected items as a reusable catalog Set. Each component keeps its original inventory information.</p><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Set Name</label><input type="text" id="create-set-name-input" maxlength="120" placeholder="e.g. Milano Living Set" class="w-full bg-luxury-dark border border-luxury-gold/20 focus:border-luxury-gold rounded-xl px-4 py-2.5 text-sm text-luxury-text outline-none"></div><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Price</label><div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-luxury-gold font-bold text-sm">$</span><input type="number" id="create-set-price-input" min="0" step="0.01" placeholder="0" class="w-full bg-luxury-dark border border-luxury-gold/20 focus:border-luxury-gold rounded-xl pl-8 pr-4 py-2.5 text-sm text-luxury-text outline-none"></div></div><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Upload Set Photo</label><input type="file" id="create-set-photo-input" accept="image/*" onchange="handleCreateSetPhotoChange(event)" class="w-full bg-luxury-dark border border-luxury-gold/20 rounded-xl px-3 py-2 text-xs text-luxury-text file:mr-3 file:rounded-lg file:border-0 file:bg-luxury-gold file:px-3 file:py-1.5 file:text-[#0a0f19] file:font-bold"><div id="create-set-photo-preview-wrap" class="hidden mt-3 rounded-xl overflow-hidden border border-luxury-gold/15 bg-luxury-dark h-36 flex items-center justify-center"><img id="create-set-photo-preview" src="" alt="Set preview" class="max-w-full max-h-full object-contain"></div><div id="create-set-photo-name" class="mt-1.5 text-[9px] text-luxury-muted truncate"></div></div><div id="create-set-saving-state" class="hidden rounded-xl border border-luxury-gold/15 bg-luxury-accent/30 p-3 text-center"><div class="w-7 h-7 mx-auto rounded-full border-2 border-luxury-gold/15 border-t-luxury-gold animate-spin"></div><div class="mt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-luxury-gold">Saving Set…</div></div><div class="grid grid-cols-2 gap-2 pt-1"><button onclick="closeCreateSetModal()" class="py-2.5 bg-luxury-lightBg hover:bg-luxury-accent text-luxury-soft border border-luxury-gold/10 rounded-xl text-xs font-bold uppercase tracking-wider">Cancel</button><button id="create-set-submit-btn" onclick="submitCreateReusableSet()" class="py-2.5 bg-gradient-to-r from-luxury-gold to-amber-600 hover:from-luxury-goldHover text-[#0a0f19] rounded-xl text-xs font-bold uppercase tracking-wider">Create Set</button></div></div>
+            <div class="p-5 space-y-4"><p class="text-xs text-luxury-soft">Save the selected items as a reusable catalog Set. Each component keeps its original inventory information.</p><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Set Name</label><input type="text" id="create-set-name-input" maxlength="120" placeholder="e.g. Milano Living Set" class="w-full bg-luxury-dark border border-luxury-gold/20 focus:border-luxury-gold rounded-xl px-4 py-2.5 text-sm text-luxury-text outline-none"></div><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Price</label><div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-luxury-gold font-bold text-sm">$</span><input type="number" id="create-set-price-input" min="0" step="0.01" placeholder="0" class="w-full bg-luxury-dark border border-luxury-gold/20 focus:border-luxury-gold rounded-xl pl-8 pr-4 py-2.5 text-sm text-luxury-text outline-none"></div></div><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Discount (%)</label><div class="relative"><input type="number" id="create-set-discount-input" min="0" max="100" step="0.01" value="0" placeholder="0" class="w-full bg-luxury-dark border border-luxury-gold/20 focus:border-luxury-gold rounded-xl px-4 py-2.5 text-sm text-luxury-text outline-none"><span class="absolute right-3 top-1/2 -translate-y-1/2 text-luxury-gold font-bold text-sm">%</span></div><p class="mt-1 text-[9px] text-luxury-muted">Discount is applied to the actual set price.</p></div><div><label class="block text-[10px] uppercase tracking-wider text-luxury-muted font-bold mb-1.5">Upload Set Photo</label><input type="file" id="create-set-photo-input" accept="image/*" onchange="handleCreateSetPhotoChange(event)" class="w-full bg-luxury-dark border border-luxury-gold/20 rounded-xl px-3 py-2 text-xs text-luxury-text file:mr-3 file:rounded-lg file:border-0 file:bg-luxury-gold file:px-3 file:py-1.5 file:text-[#0a0f19] file:font-bold"><div id="create-set-photo-preview-wrap" class="hidden mt-3 rounded-xl overflow-hidden border border-luxury-gold/15 bg-luxury-dark h-36 flex items-center justify-center"><img id="create-set-photo-preview" src="" alt="Set preview" class="max-w-full max-h-full object-contain"></div><div id="create-set-photo-name" class="mt-1.5 text-[9px] text-luxury-muted truncate"></div></div><div id="create-set-saving-state" class="hidden rounded-xl border border-luxury-gold/15 bg-luxury-accent/30 p-3 text-center"><div class="w-7 h-7 mx-auto rounded-full border-2 border-luxury-gold/15 border-t-luxury-gold animate-spin"></div><div class="mt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-luxury-gold">Saving Set…</div></div><div class="grid grid-cols-2 gap-2 pt-1"><button onclick="closeCreateSetModal()" class="py-2.5 bg-luxury-lightBg hover:bg-luxury-accent text-luxury-soft border border-luxury-gold/10 rounded-xl text-xs font-bold uppercase tracking-wider">Cancel</button><button id="create-set-submit-btn" onclick="submitCreateReusableSet()" class="py-2.5 bg-gradient-to-r from-luxury-gold to-amber-600 hover:from-luxury-goldHover text-[#0a0f19] rounded-xl text-xs font-bold uppercase tracking-wider">Create Set</button></div></div>
         </div>
     </div>
 
@@ -1801,6 +1801,7 @@
                 id: String(record.id),
                 name: String(record.name || record.setName || 'Unnamed Set').trim() || 'Unnamed Set',
                 price: Math.max(0, Number(record.price) || 0),
+                discount: Math.max(0, Math.min(100, Number(record.discount) || 0)),
                 photoUrl: String(record.photoUrl || record.imgLink || '').trim(),
                 createdAt: record.createdAt || new Date().toISOString(),
                 status: String(record.status || 'Active'),
@@ -1880,6 +1881,10 @@
                 componentCost += getCosting(entry.component) * entry.quantity;
             });
 
+            const actualSetPrice = normalized.price;
+            const setDiscount = normalized.discount;
+            const offerSetPrice = Math.round((actualSetPrice * (1 - setDiscount / 100) + Number.EPSILON) * 100) / 100;
+
             return {
                 id: normalized.id,
                 code: normalized.id,
@@ -1890,23 +1895,25 @@
                 setComponentHtml: componentHtml,
                 qty: componentCount,
                 availabilityQty: componentCount,
-                price: normalized.price,
-                salesPrice: normalized.price,
-                actualSalesPrice: normalized.price,
+                price: offerSetPrice,
+                salesPrice: offerSetPrice,
+                actualSalesPrice: actualSetPrice,
                 costing: componentCost,
-                margin: normalized.price - componentCost,
+                margin: offerSetPrice - componentCost,
                 location: componentLocations.join(' • ') || 'Created Set',
                 arrivalDate: normalized.createdAt,
                 aging: 'N/A',
-                promotion: '',
-                pricePromotion: '',
+                promotion: setDiscount > 0 ? String(setDiscount) + '%' : '',
+                pricePromotion: setDiscount > 0 ? String(offerSetPrice) : '',
+                discount: setDiscount,
                 keyMaterial: '',
                 imgLink: normalized.photoUrl,
                 isSet: true,
                 type: 'set',
                 setId: normalized.id,
                 setName: normalized.name,
-                setPrice: normalized.price,
+                setPrice: actualSetPrice,
+                setDiscount: setDiscount,
                 setItems: cloneForStorage(normalized.items),
                 setCreatedAt: normalized.createdAt
             };
@@ -2007,7 +2014,7 @@
                 setPrice: record.price,
                 setPhoto: record.photoUrl,
                 quantity: 1,
-                discount: 0,
+                discount: record.discount,
                 customPrice: null,
                 rowHeight: 90,
                 items: componentItems,
@@ -2062,9 +2069,11 @@
             pendingCreateSetPhotoDataUrl = '';
             const nameInput = document.getElementById('create-set-name-input');
             const priceInput = document.getElementById('create-set-price-input');
+            const discountInput = document.getElementById('create-set-discount-input');
             const photoInput = document.getElementById('create-set-photo-input');
             if (nameInput) nameInput.value = '';
             if (priceInput) priceInput.value = '';
+            if (discountInput) discountInput.value = '0';
             if (photoInput) photoInput.value = '';
             const previewWrap = document.getElementById('create-set-photo-preview-wrap');
             const preview = document.getElementById('create-set-photo-preview');
@@ -2128,8 +2137,10 @@
             if (selectedItems.length < 2) { showNotification('Please select at least 2 items to create a Set.', 'error'); return; }
             const name = document.getElementById('create-set-name-input')?.value.trim() || '';
             const price = parseFloat(document.getElementById('create-set-price-input')?.value || '');
+            const discount = parseFloat(document.getElementById('create-set-discount-input')?.value || '0');
             if (!name) { showNotification('Please enter a Set Name.', 'error'); return; }
             if (!Number.isFinite(price) || price < 0) { showNotification('Please enter a valid Set Price.', 'error'); return; }
+            if (!Number.isFinite(discount) || discount < 0 || discount > 100) { showNotification('Please enter a Discount between 0 and 100%.', 'error'); return; }
             if (!pendingCreateSetPhotoDataUrl) { showNotification('Please upload a Set Photo.', 'error'); return; }
 
             const submitBtn = document.getElementById('create-set-submit-btn');
@@ -2142,6 +2153,7 @@
                     id: 'SET-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase(),
                     name,
                     price,
+                    discount,
                     photoUrl: photoDataUrl,
                     createdAt: new Date().toISOString(),
                     status: 'Active',
@@ -2830,7 +2842,9 @@
                 const hasPromo = !item.isSet && item.promotion && item.promotion.toLowerCase() !== 'n/a' && item.promotion.trim() !== '';
                 let priceHtml = '';
                 if (item.isSet) {
-                    priceHtml = `<div class="flex flex-col sm:items-end items-start leading-none"><span class="text-[7px] sm:text-[9px] uppercase tracking-wider text-luxury-muted block font-bold mb-0.5">Set Price</span><span class="text-sm sm:text-xl font-serif text-luxury-gold font-bold">${formatCurrency(item.setPrice ?? item.price)}</span></div>`;
+                    const setActualPrice = Number(item.actualSalesPrice ?? item.setPrice ?? item.price);
+                    const setOfferPrice = Number(item.price ?? item.setPrice ?? 0);
+                    priceHtml = `<div class="flex flex-col sm:items-end items-start leading-none">${Number(item.discount || 0) > 0 ? `<span class="text-[9px] text-luxury-muted line-through mb-0.5">${formatCurrency(setActualPrice)}</span>` : ''}<span class="text-[7px] sm:text-[9px] uppercase tracking-wider text-luxury-muted block font-bold mb-0.5">Set Price</span><span class="text-sm sm:text-xl font-serif ${Number(item.discount || 0) > 0 ? 'text-amber-500' : 'text-luxury-gold'} font-bold">${formatCurrency(setOfferPrice)}</span>${Number(item.discount || 0) > 0 ? `<span class="text-[9px] text-amber-500 font-bold">${Number(item.discount)}% OFF</span>` : ''}</div>`;
                 } else if (hasPromo) {
                     const matchPct = item.promotion.match(/(\d+(?:\.\d+)?)\s*%/); const pct = matchPct ? parseFloat(matchPct[1]) : 0;
                     let priceAfterPct = item.price;
@@ -3278,7 +3292,9 @@
             if (modalPrice) {
                 const hasPromo = !item.isSet && item.promotion && item.promotion.toLowerCase() !== 'n/a' && item.promotion.trim() !== '';
                 if (item.isSet) {
-                    modalPrice.innerHTML = `<div><span class="text-[10px] uppercase tracking-wider text-luxury-muted block font-bold">Set Price</span><span class="text-3xl font-serif text-luxury-gold font-bold">${formatCurrency(item.setPrice ?? item.price)}</span></div>`;
+                    const setActualPrice = Number(item.actualSalesPrice ?? item.setPrice ?? item.price);
+                    const setOfferPrice = Number(item.price ?? item.setPrice ?? 0);
+                    modalPrice.innerHTML = `<div>${Number(item.discount || 0) > 0 ? `<span class="text-sm text-luxury-muted line-through block">${formatCurrency(setActualPrice)}</span>` : ''}<span class="text-[10px] uppercase tracking-wider text-luxury-muted block font-bold">Set Price</span><span class="text-3xl font-serif ${Number(item.discount || 0) > 0 ? 'text-amber-500' : 'text-luxury-gold'} font-bold">${formatCurrency(setOfferPrice)}</span>${Number(item.discount || 0) > 0 ? `<span class="text-xs font-semibold text-amber-500 ml-2">${Number(item.discount)}% OFF</span>` : ''}</div>`;
                 } else if (hasPromo) {
                     const matchPct = item.promotion.match(/(\d+(?:\.\d+)?)\s*%/); const pct = matchPct ? parseFloat(matchPct[1]) : 0;
                     let priceAfterPct = item.price; if (pct > 0) priceAfterPct = getActualSalesPrice(item) * (1 - pct / 100); else if (item.pricePromotion) priceAfterPct = parseFloat(String(item.pricePromotion).replace(/[^0-9.-]+/g, "")) || 0;
@@ -3695,7 +3711,8 @@
                     const setEntry = buildCreatedSetCartEntry(setRecord || {
                         id: productObj.id,
                         name: productObj.itemName,
-                        price: productObj.setPrice ?? productObj.price,
+                        price: productObj.setPrice ?? productObj.actualSalesPrice ?? productObj.price,
+                        discount: productObj.setDiscount ?? productObj.discount ?? 0,
                         photoUrl: productObj.imgLink,
                         items: productObj.setItems || []
                     });
@@ -3705,7 +3722,8 @@
                     }
                     // Apply only the whole-set seasonal offer to this new cart line.
                     // Keep member products, quantities and their individual prices intact.
-                    setEntry.setPrice = Number(productObj.setPrice ?? productObj.price);
+                    setEntry.setPrice = Number(productObj.setPrice ?? productObj.actualSalesPrice ?? productObj.price);
+                    setEntry.discount = Math.max(0, Math.min(100, Number(productObj.setDiscount ?? productObj.discount) || 0));
                     cart.push(setEntry);
                     showNotification(`Added Set “${productObj.itemName}” to Interest List.`, 'success');
                 }
