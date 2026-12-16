@@ -1,5 +1,5 @@
 // Limperial Luxury Showroom Service Worker - V26 Tablet/Laptop Workspace
-const CACHE_NAME = 'limperial-v4-app-4-6-25';
+const CACHE_NAME = 'limperial-v4-app-4-6-26';
 
 const STATIC_ASSETS = [
   './',
@@ -30,11 +30,11 @@ const STATIC_ASSETS = [
   './showroom-readability.css?v=20261202-fixed-footer1',
   './promotion-config.js?v=20261007-theme6',
   './quotation-registry.js?v=20261008-history-read1',
-  './seasonal-core.js?v=V4.6.21',
+  './seasonal-core.js?v=V4.6.23',
   './seasonal-scheduler.js?v=V4.6.20',
   './seasonal-effects.js?v=V4.6.20',
   './seasonal-effects.css?v=V4.6.20',
-  './seasonal-promotions.js?v=V4.6.22',
+  './seasonal-promotions.js?v=V4.6.23',
   './assets/seasonal/international-new-year.webp',
   './assets/seasonal/chinese-new-year.webp',
   './assets/seasonal/khmer-new-year.webp',
