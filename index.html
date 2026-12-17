@@ -1789,38 +1789,6 @@
             try { localStorage.setItem(CREATED_SETS_LOCAL_KEY, JSON.stringify(Array.isArray(list) ? list : [])); } catch (e) {}
         }
 
-        function getCreatedSetDiscountValue(record) {
-            if (!record || typeof record !== 'object') return null;
-            const hasValue = value => value !== undefined && value !== null && String(value).trim() !== '';
-
-            // Column I is authoritative. Check it before legacy discount fields so
-            // an empty or outdated discount property cannot hide the sheet value.
-            const columnIValues = [
-                record.columnI, record.colI, record['Column I'], record['Column 9'],
-                record.I, record.i,
-                Array.isArray(record.row) ? record.row[8] : undefined,
-                Array.isArray(record.values) ? record.values[8] : undefined,
-                Array.isArray(record.cells) ? record.cells[8] : undefined,
-                record.discountPercent, record.discount_percent,
-                record.discountPct, record.discount_pct, record.discount
-            ];
-            let value = columnIValues.find(hasValue);
-
-            // Also accept the sheet header itself, e.g. "Discount (%)".
-            if (!hasValue(value)) {
-                const discountKey = Object.keys(record).find(key => {
-                    const normalizedKey = String(key).toLowerCase().replace(/[^a-z0-9]/g, '');
-                    return ['discount', 'discountpercent', 'discountpct', 'columni', 'coli', 'column9', 'col9'].includes(normalizedKey)
-                        && hasValue(record[key]);
-                });
-                if (discountKey) value = record[discountKey];
-            }
-
-            // Google Sheets cell objects may wrap the numeric value.
-            if (value && typeof value === 'object') value = value.v ?? value.value ?? value.formattedValue ?? null;
-            return hasValue(value) ? value : null;
-        }
-
         function normalizeCreatedSetRecord(record) {
             if (!record || !record.id) return null;
             const items = Array.isArray(record.items) ? record.items.map(item => ({
@@ -1829,15 +1797,10 @@
                 discount: Math.max(0, Number(item.discount) || 0),
                 itemSnapshot: cloneForStorage(item.itemSnapshot || item.item || null)
             })).filter(item => item.itemId || item.itemSnapshot) : [];
-            // The set discount is maintained manually in Created Sets sheet column I.
-            const rawSetDiscount = getCreatedSetDiscountValue(record);
-            const parsedSetDiscount = rawSetDiscount == null
-                ? null : Number(String(rawSetDiscount).replace(/%/g, '').replace(/,/g, '').trim());
             return {
                 id: String(record.id),
                 name: String(record.name || record.setName || 'Unnamed Set').trim() || 'Unnamed Set',
                 price: Math.max(0, Number(record.price) || 0),
-                ...(Number.isFinite(parsedSetDiscount) ? { discount: Math.max(0, Math.min(100, parsedSetDiscount)) } : {}),
                 photoUrl: String(record.photoUrl || record.imgLink || '').trim(),
                 createdAt: record.createdAt || new Date().toISOString(),
                 status: String(record.status || 'Active'),
@@ -1917,10 +1880,6 @@
                 componentCost += getCosting(entry.component) * entry.quantity;
             });
 
-            const actualSetPrice = normalized.price;
-            const setDiscount = Math.max(0, Math.min(100, Number(normalized.discount) || 0));
-            const offerSetPrice = Math.round((actualSetPrice * (1 - setDiscount / 100) + Number.EPSILON) * 100) / 100;
-
             return {
                 id: normalized.id,
                 code: normalized.id,
@@ -1931,25 +1890,23 @@
                 setComponentHtml: componentHtml,
                 qty: componentCount,
                 availabilityQty: componentCount,
-                price: offerSetPrice,
-                salesPrice: offerSetPrice,
-                actualSalesPrice: actualSetPrice,
+                price: normalized.price,
+                salesPrice: normalized.price,
+                actualSalesPrice: normalized.price,
                 costing: componentCost,
-                margin: offerSetPrice - componentCost,
+                margin: normalized.price - componentCost,
                 location: componentLocations.join(' • ') || 'Created Set',
                 arrivalDate: normalized.createdAt,
                 aging: 'N/A',
-                promotion: setDiscount > 0 ? String(setDiscount) + '%' : '',
-                pricePromotion: setDiscount > 0 ? String(offerSetPrice) : '',
-                discount: setDiscount,
+                promotion: '',
+                pricePromotion: '',
                 keyMaterial: '',
                 imgLink: normalized.photoUrl,
                 isSet: true,
                 type: 'set',
                 setId: normalized.id,
                 setName: normalized.name,
-                setPrice: actualSetPrice,
-                setDiscount: setDiscount,
+                setPrice: normalized.price,
                 setItems: cloneForStorage(normalized.items),
                 setCreatedAt: normalized.createdAt
             };
@@ -2050,7 +2007,7 @@
                 setPrice: record.price,
                 setPhoto: record.photoUrl,
                 quantity: 1,
-                discount: record.discount,
+                discount: 0,
                 customPrice: null,
                 rowHeight: 90,
                 items: componentItems,
@@ -2873,14 +2830,7 @@
                 const hasPromo = !item.isSet && item.promotion && item.promotion.toLowerCase() !== 'n/a' && item.promotion.trim() !== '';
                 let priceHtml = '';
                 if (item.isSet) {
-                    const setActualPrice = Number(item.actualSalesPrice ?? item.setPrice ?? item.price);
-                    const setOfferPrice = Number(item.price ?? item.setPrice ?? 0);
-                    const hasSetDiscount = Number(item.discount || 0) > 0;
-                    priceHtml = `
-                        <div class="flex flex-col">
-                            ${hasSetDiscount ? `<div class="flex items-center space-x-1.5 sm:justify-end justify-start"><span class="text-[9px] sm:text-xs text-luxury-muted line-through">${formatCurrency(setActualPrice)}</span><span class="text-[7px] sm:text-[9px] uppercase tracking-wider text-luxury-muted font-bold">(Actual Price)</span></div>` : ''}
-                            <div class="flex flex-col mt-0.5 sm:items-end items-start leading-none"><span class="text-[7px] sm:text-[9px] uppercase tracking-wider ${hasSetDiscount ? 'text-amber-500' : 'text-luxury-muted'} font-bold">Price</span><span class="text-sm sm:text-xl font-serif ${hasSetDiscount ? 'text-amber-500' : 'text-luxury-gold'} font-bold">${formatCurrency(setOfferPrice)}</span></div>
-                        </div>`;
+                    priceHtml = `<div class="flex flex-col sm:items-end items-start leading-none"><span class="text-[7px] sm:text-[9px] uppercase tracking-wider text-luxury-muted block font-bold mb-0.5">Set Price</span><span class="text-sm sm:text-xl font-serif text-luxury-gold font-bold">${formatCurrency(item.setPrice ?? item.price)}</span></div>`;
                 } else if (hasPromo) {
                     const matchPct = item.promotion.match(/(\d+(?:\.\d+)?)\s*%/); const pct = matchPct ? parseFloat(matchPct[1]) : 0;
                     let priceAfterPct = item.price;
@@ -3328,9 +3278,7 @@
             if (modalPrice) {
                 const hasPromo = !item.isSet && item.promotion && item.promotion.toLowerCase() !== 'n/a' && item.promotion.trim() !== '';
                 if (item.isSet) {
-                    const setActualPrice = Number(item.actualSalesPrice ?? item.setPrice ?? item.price);
-                    const setOfferPrice = Number(item.price ?? item.setPrice ?? 0);
-                    modalPrice.innerHTML = `<div>${Number(item.discount || 0) > 0 ? `<span class="text-sm text-luxury-muted line-through block">${formatCurrency(setActualPrice)}</span>` : ''}<span class="text-[10px] uppercase tracking-wider text-luxury-muted block font-bold">Set Price</span><span class="text-3xl font-serif ${Number(item.discount || 0) > 0 ? 'text-amber-500' : 'text-luxury-gold'} font-bold">${formatCurrency(setOfferPrice)}</span>${Number(item.discount || 0) > 0 ? `<span class="text-xs font-semibold text-amber-500 ml-2">${Number(item.discount)}% OFF</span>` : ''}</div>`;
+                    modalPrice.innerHTML = `<div><span class="text-[10px] uppercase tracking-wider text-luxury-muted block font-bold">Set Price</span><span class="text-3xl font-serif text-luxury-gold font-bold">${formatCurrency(item.setPrice ?? item.price)}</span></div>`;
                 } else if (hasPromo) {
                     const matchPct = item.promotion.match(/(\d+(?:\.\d+)?)\s*%/); const pct = matchPct ? parseFloat(matchPct[1]) : 0;
                     let priceAfterPct = item.price; if (pct > 0) priceAfterPct = getActualSalesPrice(item) * (1 - pct / 100); else if (item.pricePromotion) priceAfterPct = parseFloat(String(item.pricePromotion).replace(/[^0-9.-]+/g, "")) || 0;
@@ -3747,8 +3695,7 @@
                     const setEntry = buildCreatedSetCartEntry(setRecord || {
                         id: productObj.id,
                         name: productObj.itemName,
-                        price: productObj.setPrice ?? productObj.actualSalesPrice ?? productObj.price,
-                        discount: productObj.setDiscount ?? productObj.discount ?? 0,
+                        price: productObj.setPrice ?? productObj.price,
                         photoUrl: productObj.imgLink,
                         items: productObj.setItems || []
                     });
@@ -3758,8 +3705,7 @@
                     }
                     // Apply only the whole-set seasonal offer to this new cart line.
                     // Keep member products, quantities and their individual prices intact.
-                    setEntry.setPrice = Number(productObj.setPrice ?? productObj.actualSalesPrice ?? productObj.price);
-                    setEntry.discount = Math.max(0, Math.min(100, Number(productObj.setDiscount ?? productObj.discount) || 0));
+                    setEntry.setPrice = Number(productObj.setPrice ?? productObj.price);
                     cart.push(setEntry);
                     showNotification(`Added Set “${productObj.itemName}” to Interest List.`, 'success');
                 }
@@ -7470,11 +7416,11 @@
     <script src="assets/seasonal/pchum-ben-data/11.js?v=20261007-pchumdata1" defer></script>
     <script src="promotion-config.js?v=20261007-theme6" defer></script>
     <script src="quotation-registry.js?v=20261008-history-read1" defer></script>
-    <script src="seasonal-core.js?v=V4.6.23" defer></script>
+    <script src="seasonal-core.js?v=V4.6.21" defer></script>
     <link rel="stylesheet" href="seasonal-effects.css?v=V4.6.20">
     <script src="seasonal-scheduler.js?v=V4.6.20" defer></script>
 <script src="seasonal-effects.js?v=V4.6.20" defer></script>
-    <script src="seasonal-promotions.js?v=V4.6.23" defer></script>
+    <script src="seasonal-promotions.js?v=V4.6.22" defer></script>
     <script src="showroom-phase1-core.js?v=20261008-recent3days1" defer></script>
     <script src="showroom-phase1.js?v=V4.6.22" defer></script>
     <script src="showroom-search-core.js?v=20261008-sellanalytics1" defer></script>
@@ -7486,7 +7432,6 @@
     <script src="customer-shopping-session.js?v=V4.6.22" defer></script>
     <script src="quotation-workspace.js?v=20261107-compact2" defer></script>
     <script src="quotation-table-editor.js?v=20261107-compactactions1" defer></script>
-    <script src="./created-set-price-display.js?v=1.0.0" defer></script>
 <div id="manual-interest-modal" class="hidden fixed inset-0 z-[110] bg-black/75 p-3 overflow-auto" role="dialog" aria-modal="true"><form onsubmit="saveManualInterestItem(event)" class="max-w-lg mx-auto my-8 rounded-2xl bg-luxury-dark text-luxury-text border border-luxury-gold/40 p-5 space-y-3"><div class="flex justify-between"><h3 class="font-bold">Manual Item</h3><button type="button" onclick="closeManualInterestItem()">✕</button></div><p class="text-xs text-luxury-muted">Not in catalog · Estimated price · No stock changes</p><label class="block text-xs">Name *<input data-manual="name" required maxlength="160" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label><label class="block text-xs">Brand (optional)<input data-manual="brand" maxlength="100" placeholder="Enter brand" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label><label class="block text-xs">Code<input data-manual="code" maxlength="100" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label><div class="grid grid-cols-2 gap-2"><label class="text-xs">Quantity *<input data-manual="qty" required type="number" min="1" max="9999" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label><label class="text-xs">Estimated Price ($) *<input data-manual="price" required type="number" min="0" step=".01" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></label></div><label class="block text-xs">Availability / Order Status<select data-manual="fulfillment" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"><option value="standard">Standard item (no pre-order label)</option><option value="preorder">Pre-order (show on quotation)</option></select></label><label class="block text-xs">Specifications / Notes<textarea data-manual="description" maxlength="1000" rows="3" class="block w-full mt-1 bg-luxury-accent p-3 rounded-lg"></textarea></label><label class="block text-xs">Product Photo (optional)<input type="file" data-manual-photo accept="image/*" onchange="selectManualPhoto(this)" class="block w-full mt-1"></label><img data-manual-preview class="hidden w-24 h-24 rounded-lg object-cover" alt="Photo preview"><button type="button" onclick="removeManualPhoto()" class="text-xs underline">Remove photo</button><button type="submit" class="w-full bg-luxury-gold text-[#171b22] rounded-lg p-3 font-bold">Save Item</button></form></div>
 <script>document.addEventListener('DOMContentLoaded',refreshCartPreorderVisibilityControls);</script>
 </body>
