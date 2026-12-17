@@ -2875,7 +2875,12 @@
                 if (item.isSet) {
                     const setActualPrice = Number(item.actualSalesPrice ?? item.setPrice ?? item.price);
                     const setOfferPrice = Number(item.price ?? item.setPrice ?? 0);
-                    priceHtml = `<div class="flex flex-col sm:items-end items-start leading-none">${Number(item.discount || 0) > 0 ? `<span class="text-[9px] text-luxury-muted line-through mb-0.5">${formatCurrency(setActualPrice)}</span>` : ''}<span class="text-[7px] sm:text-[9px] uppercase tracking-wider text-luxury-muted block font-bold mb-0.5">Set Price</span><span class="text-sm sm:text-xl font-serif ${Number(item.discount || 0) > 0 ? 'text-amber-500' : 'text-luxury-gold'} font-bold">${formatCurrency(setOfferPrice)}</span>${Number(item.discount || 0) > 0 ? `<span class="text-[9px] text-amber-500 font-bold">${Number(item.discount)}% OFF</span>` : ''}</div>`;
+                    const hasSetDiscount = Number(item.discount || 0) > 0;
+                    priceHtml = `
+                        <div class="flex flex-col">
+                            ${hasSetDiscount ? `<div class="flex items-center space-x-1.5 sm:justify-end justify-start"><span class="text-[9px] sm:text-xs text-luxury-muted line-through">${formatCurrency(setActualPrice)}</span><span class="text-[7px] sm:text-[9px] uppercase tracking-wider text-luxury-muted font-bold">(Actual Price)</span></div>` : ''}
+                            <div class="flex flex-col mt-0.5 sm:items-end items-start leading-none"><span class="text-[7px] sm:text-[9px] uppercase tracking-wider ${hasSetDiscount ? 'text-amber-500' : 'text-luxury-muted'} font-bold">Price</span><span class="text-sm sm:text-xl font-serif ${hasSetDiscount ? 'text-amber-500' : 'text-luxury-gold'} font-bold">${formatCurrency(setOfferPrice)}</span></div>
+                        </div>`;
                 } else if (hasPromo) {
                     const matchPct = item.promotion.match(/(\d+(?:\.\d+)?)\s*%/); const pct = matchPct ? parseFloat(matchPct[1]) : 0;
                     let priceAfterPct = item.price;
